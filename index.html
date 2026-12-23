@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brunillion · the donut run</title>
 <meta name="description" content="A daily Brown University trivia game. Seven prompts, 25 seconds each. Rarer answers take Bruno further down the SciLi.">
 <link rel="canonical" href="https://www.brunillion.io/">
@@ -77,8 +77,7 @@
     -webkit-text-stroke: 1.5px var(--cream); text-shadow: 0 4px 0 var(--red), 0 8px 0 var(--red-dark), 0 0 40px rgba(255,190,110,.55);
   }
   .title .label { margin: 34px 0 0; color: #ffe3a3; text-shadow: 0 2px 0 #2b1630, 0 0 12px #2b1630, 0 0 12px #2b1630; font-size: 22px; letter-spacing: .34em; text-indent: .34em; }
-  .title p { margin: 18px 0 0; font-size: 20px; text-wrap: balance; text-shadow: 0 2px 0 #2b1630, 0 0 10px #2b1630; }
-  /* the multiplayer table, then the big button in the middle of the page */
+  /* the teaser, then the big button in the middle of the page */
   .menu { position: absolute; bottom: max(22px, 4vh); left: 50%; transform: translateX(-50%); display: grid; gap: 16px; width: min(612px, calc(100% - 26px)); }
   #boardOpen { justify-self: center; border: 0; padding: 7px 18px 9px; text-transform: uppercase; letter-spacing: .16em; text-indent: .16em; font-size: 17px; line-height: 1; background: rgba(5,22,20,.97); box-shadow: inset 0 0 0 2px #d7a447; } #boardOpen:hover { color: var(--gold); }
   .go {
@@ -187,12 +186,11 @@
   .next:active { transform: translate(-50%, 2px); }
   @keyframes rise { from { opacity: 0; translate: 0 16px; } }
   #board { display: none; position: absolute; top: min(13vh + 165px, 96vh - 456px); left: max(24px, min(25vw - 270px, 50vw - 640px)); width: 300px; padding: 20px 20px 16px; }
-  /* the way to the multiplayer table: framed like the start button, with a tag on its top edge */
-  .rumble { position: relative; display: flex; align-items: center; width: min(352px, 100%); height: 78px; padding: 0 14px; color: var(--cream); text-decoration: none; line-height: 1; }
-  .rumble, #play { background: rgba(10,36,33,.98); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 6px #071917, 0 2px 0 rgba(7,25,23,.7); } #play { height: 78px; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 6px #071917, 0 5px 0 rgba(7,25,23,.7), 0 0 26px rgba(244,181,40,.38); }
-  .rumble canvas { position: static; flex: none; width: 32px; height: 46px; margin-right: 9px; image-rendering: pixelated; } .rumble b { font-weight: 400; font-size: 28px; text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; }
+  /* Ratty Rumble, not open yet: greyed out, with only the gold label on its top edge lit */
+  .rumble { position: relative; display: flex; align-items: center; width: min(352px, 100%); height: 78px; padding: 0 14px; line-height: 1; cursor: not-allowed; user-select: none; color: #8d9a96; background: rgba(24,34,33,.96); box-shadow: inset 0 0 0 3px #6d7673, inset 0 0 0 6px #071917, 0 2px 0 rgba(7,25,23,.7); }
+  #play { height: 78px; background: rgba(10,36,33,.98); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 6px #071917, 0 5px 0 rgba(7,25,23,.7), 0 0 26px rgba(244,181,40,.38); }
+  .rumble canvas { position: static; flex: none; width: 32px; height: 46px; margin-right: 9px; image-rendering: pixelated; filter: grayscale(1) brightness(.72); } .rumble b { font-weight: 400; font-size: 28px; text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; }
   .rumble i { position: absolute; left: 20px; top: -7px; padding: 2px 7px 1px; font-style: normal; font-size: 13px; line-height: 12px; text-transform: uppercase; letter-spacing: .07em; color: #071917; background: var(--gold); box-shadow: 0 0 0 3px #071917; }
-  .rumble { cursor: not-allowed; user-select: none; color: #8d9a96; background: rgba(24,34,33,.96); box-shadow: inset 0 0 0 3px #6d7673, inset 0 0 0 6px #071917, 0 2px 0 rgba(7,25,23,.7); } .rumble canvas { filter: grayscale(1) brightness(.72); } /* not open yet: greyed out, with only the gold label lit */
   #play:hover { background: rgba(92,24,22,.95); }
   @media (max-width: 400px) { .rumble b { font-size: 26px; letter-spacing: .09em; } }
   @media (max-width: 660px) { .rumble { width: 100%; } }
@@ -229,8 +227,8 @@
   .lane b { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); padding: 1px 8px 3px; font-weight: 400; font-style: normal; font-size: 21px; line-height: 1.1; color: #071917; background: var(--c); box-shadow: 0 0 16px var(--c); }
   @keyframes fall { from { height: 0; } }
   .curve { position: relative; height: 150px; margin-top: 44px; border-bottom: 2px solid #2f6a60; }
-  .hill { position: absolute; inset: 0; display: flex; align-items: flex-end; } .hill i { flex: 1; height: var(--h); background: #1f5a51; border-top: 4px solid #7fae9c; transform-origin: bottom; animation: rise .6s cubic-bezier(.2, .8, .3, 1) backwards; } .hill .under { background: #8a6a1c; border-color: var(--gold); }
-  @keyframes rise { from { transform: scaleY(0); } }
+  .hill { position: absolute; inset: 0; display: flex; align-items: flex-end; } .hill i { flex: 1; height: var(--h); background: #1f5a51; border-top: 4px solid #7fae9c; transform-origin: bottom; animation: grow .6s cubic-bezier(.2, .8, .3, 1) backwards; } .hill .under { background: #8a6a1c; border-color: var(--gold); }
+  @keyframes grow { from { transform: scaleY(0); } }
   .you { position: absolute; top: -6px; bottom: 0; width: 4px; margin-left: -2px; background: var(--cream); box-shadow: 0 0 12px rgba(255,243,220,.8); }
   .you b { position: absolute; bottom: 100%; left: 2px; transform: translateX(var(--shift, -50%)); padding: 1px 10px 3px; white-space: nowrap; font-weight: 400; font-size: 21px; line-height: 1.1; color: #071917; background: var(--cream); }
   .axis { display: flex; justify-content: space-between; margin-top: 6px; color: #7fae9c; font-size: 18px; } #crowdNote { margin: 10px 0 0; text-align: center; font-size: 23px; color: var(--cream); }
@@ -257,9 +255,6 @@
   dialog::backdrop { background: rgba(24,10,6,.7); }
   dialog h2 { margin: 0 0 8px; font-weight: 400; font-size: 34px; line-height: 1; }
   dialog p { margin: 0 0 12px; font-size: 21px; color: #cfe7dc; }
-  dialog input { display: block; width: 100%; height: 48px; border: 0; padding: 6px 12px; background: #0d2c29; color: var(--cream); font-size: 24px; box-shadow: inset 0 0 0 2px #7fae9c; } dialog input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--gold); } dialog input::placeholder { color: #7fae9c; }
-  dialog form { display: block; } dialog form button { width: auto; height: auto; font-size: inherit; text-transform: none; letter-spacing: 0; text-indent: 0; box-shadow: none; } dialog form button:active { transform: none; }
-  dialog .alt, dialog form .alt { background: #123a35; box-shadow: inset 0 0 0 2px #7fae9c; } dialog form button:hover:enabled { background: #e0303f; } dialog form .alt:hover:enabled { background: #1d544c; }
   dialog button { border: 0; background: var(--red); color: var(--cream); padding: 8px 18px; margin: 12px 8px 0 0; }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .pop.on > * { opacity: 1; } }
@@ -406,7 +401,6 @@ const FACTS = { 0: "180 feet up", 11: "The Science Center moved in here in 2010"
 // Until then (or if a send fails) it waits in the player's browser and is sent on a later visit.
 const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbx1-4h7FC3u0tU9LXtJRc5nI1styDVSC4QzQYsAsdHldEC0K_HZbcm5VLtFRrCB8WEcdg/exec";
 
-
 // ---------- answer checking ----------
 const FILLER = new Set(["the", "library", "restaurant", "hall", "dorm", "dormitory", "quad", "quadrangle"]);
 const wordsOf = (s, skip = "") => { const also = skip.split(" "), words = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/['\u2019.!]/g, "")
@@ -535,14 +529,14 @@ async function learn() {
   if (!FEEDBACK_URL) return;
   const n = day;
   try {
-    const got = await (await fetch(`${FEEDBACK_URL}?date=${dateOf(n)}`)).json();
+    const got = await (await fetch(`${FEEDBACK_URL}?date=${dateOf(n)}&prompts=${encodeURIComponent(JSON.stringify(PROMPTS.map(p => p.q)))}`)).json();
     if (got.v !== 1 || n !== day) return;
-    counts = got; offline = false; showBoard(); if (phase === "start") setRarity();
+    counts = got; offline = false; showBoard(); setRarity();
     if (phase === "over") showShares();
   } catch { offline = true; showBoard(); } // no connection, or the sheet's script is an older version: our guesses stand
 }
 function setRarity() {
-  for (const p of PROMPTS) {
+  for (const p of PROMPTS) if (!p.scored) { // a prompt answered on this visit keeps the rarity it was scored with
     const past = own(counts.past, p.q), total = p.answers.reduce((sum, a) => sum + own(past, a.name), 0);
     // each prompt has one top answer, set in the bank: real numbers move the others between the first four tiers only
     for (const a of p.answers) a.tier = total < ENOUGH || a.guess === 4 ? a.guess : Math.min(3, SHARES.findIndex(s => (50 * GUESSES[a.guess] + own(past, a.name)) / (50 + total) >= s));
@@ -611,7 +605,7 @@ function bear(pitch, step, breath, blink, flip, wave = 0, dressed = false) {
       if (r2 > .7 && lx * (flip ? -.5 : .5) + ly > .1) tone += 1.5; // a dark crease where one section tucks under the next
       put(px, py, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(tone)))]);
     }
-  };
+  }
   function leg(x, y, len, swing, w, shade, ramp = FUR) {
     const dx = Math.sin(swing), dy = Math.cos(swing), px = x + dx * len, py = y + dy * len;
     part(x + dx * len * .45, y + dy * len * .45, w, len * .62, -swing, shade, ramp);
@@ -901,7 +895,7 @@ function paintTower() {
   const person = (x, y, sit) => { // students, mostly unbothered
     const c = pick(coats), sk = pick(skins), h = pick(hairs), b0 = y - (sit ? 14 : 22), jean = pick(["#34405c", "#2c2b3a", "#5b4a3e"]);
     if (sit) { r(x - 4, b0, 13, 5, jean); r(x + 6, b0, 4, 14, jean); r(x + 6, y - 2, 7, 2, ink); } else { r(x - 5, b0, 4, 22, jean); r(x + 1, b0, 4, 22, jean); r(x - 5, y - 2, 6, 2, ink); r(x + 1, y - 2, 6, 2, ink); }
-    r(x - 6, b0 - 18, 12, 19, c); r(x - 6, b0 - 18, 2, 19, "rgba(255,255,255,.18)"); r(x + 4, b0 - 18, 2, 19, "rgba(0,0,0,.2)"); r(x - 2, b0 - 14, 3, 12, "rgba(0,0,0,.18)"); r(x + (sit ? 4 : 5), b0 - 13, sit ? 8 : 3, 3, sit ? c : c); r(x + (sit ? 12 : 5), b0 - 13 + (sit ? 0 : 10), 3, 3, sk); if (!sit) r(x + 5, b0 - 13, 3, 11, c);
+    r(x - 6, b0 - 18, 12, 19, c); r(x - 6, b0 - 18, 2, 19, "rgba(255,255,255,.18)"); r(x + 4, b0 - 18, 2, 19, "rgba(0,0,0,.2)"); r(x - 2, b0 - 14, 3, 12, "rgba(0,0,0,.18)"); r(x + (sit ? 4 : 5), b0 - 13, sit ? 8 : 3, 3, c); r(x + (sit ? 12 : 5), b0 - 13 + (sit ? 0 : 10), 3, 3, sk); if (!sit) r(x + 5, b0 - 13, 3, 11, c);
     o(x, b0 - 24, 5, 6, sk); o(x - 1, b0 - 28, 5, 3, h); r(x - 6, b0 - 28, 3, 7 + R(7), h); r(x + 2, b0 - 25, 1, 2, ink);
   };
   const chair = (x, y, c = "#b3303a") => { r(x, y - 30, 3, 18, c); r(x, y - 15, 13, 3, c); r(x + 1, y - 12, 1, 12, metalLo); r(x + 11, y - 12, 1, 12, metalLo); };
@@ -1089,7 +1083,7 @@ function wake() {
     rumble = ac.createGain(); rumble.gain.value = 0;
     src.connect(low).connect(rumble).connect(master); src.start();
   }
-  if (ac.state === "suspended") ac.resume();
+  if (ac.state !== "running") ac.resume(); // iPhones call it "interrupted" after a phone call
 }
 
 function tone(f, at, len, vol = .2, type = "triangle", to = f, out = master) {
@@ -1184,7 +1178,7 @@ function roam(now, dt) {
   bruno.bob = calm || riding && run.inside ? 0 : phase === "start" ? bruno.show ? 10 + (now < bruno.strain ? 0 : Math.abs(Math.sin(now / 150)) * 14) : 2 + Math.sin(now / 480) * 2
     : Math.sin(now / 440) * 3.4 + Math.sin(now / 1130) * 2.2; // two waves together, so the bobbing never quite repeats
   const size = riding ? .88 : bruno.show ? 1.7 : 1; bruno.size += (size - bruno.size) * Math.min(1, dt * 8);
-  if (!calm && now < bruno.wave && Math.random() < .25) dirt.push({ x: bruno.x + (bruno.left ? 10 : -10), y: bruno.y - 34, vx: Math.random() * 2 - 1, vy: -1 - Math.random(), life: 40, s: 2, c: SPRINKLE[Math.random() * 5 | 0] });
+  if (!calm && now < bruno.wave && Math.random() < dt * 15) dirt.push({ x: bruno.x + (bruno.left ? 10 : -10), y: bruno.y - 34, vx: Math.random() * 2 - 1, vy: -1 - Math.random(), life: 40, s: 2, c: SPRINKLE[Math.random() * 5 | 0] });
   if (riding && !run.inside && (Math.hypot(ex - bruno.x, y - 5 - bruno.y) < 6 || now - run.t0 > 700)) run.inside = true;
   door += ((riding && !run.inside || stage === "out" && now < run.shut ? 1 : 0) - door) * Math.min(1, dt * 14);
 }
@@ -1227,7 +1221,7 @@ function draw(now, dt) {
   const goal = phase === "start" ? -H * lawn : y - H * (run && run.stage === "ride" ? .68 : wide() ? .78 : .74);
   cam = cam === null || calm ? goal : cam + (goal - cam) * (1 - Math.exp(-dt * (run && run.stage === "ride" ? 3.6 : 5.5))); // it trails him: at full speed he sinks down the screen, then floats back up as he slows
   roam(now, dt);
-  const c = Math.round(cam), by = Math.round(bruno.y - bruno.bob), jx = shake > 0 ? Math.round(Math.random() * 4 - 2) : 0; if (shake > 0) shake--;
+  const c = Math.round(cam), by = Math.round(bruno.y - bruno.bob), jx = shake > 0 ? Math.round(Math.random() * 4 - 2) : 0; if (shake > 0) shake -= dt * 60;
   const bx = Math.round(bruno.x), tick = calm ? 0 : now;
 
   b.clearRect(0, 0, W, H);
@@ -1244,8 +1238,8 @@ function draw(now, dt) {
 
   if (inside) drawLift(c, jx);
 
-  dirt = dirt.filter(p => p.life-- > 0);
-  for (const p of dirt) { p.x += p.vx; p.y += p.vy; p.vy += .22; b.fillStyle = p.c; b.fillRect(p.x | 0, (p.y | 0) - c, p.s, p.s); }
+  const k = dt * 60; dirt = dirt.filter(p => (p.life -= k) > 0); // timed for 60 frames a second, on any screen
+  for (const p of dirt) { p.x += p.vx * k; p.y += p.vy * k; p.vy += .22 * k; b.fillStyle = p.c; b.fillRect(p.x | 0, (p.y | 0) - c, p.s, p.s); }
 
   // lamplight
   const gloom = inside ? .07 : 0, ly = by - 16;
@@ -1270,7 +1264,6 @@ function draw(now, dt) {
   if (layer.art !== art) { const l = layer.getContext("2d"); l.clearRect(0, 0, BW, BH); l.drawImage(art, 0, 0); layer.art = art; }
   layer.style.visibility = run && run.stage === "ride" && run.inside ? "hidden" : "visible";
   layer.style.transform = `translate(${Math.round((bruno.x - BW / 2 + jx + (now < bruno.strain ? Math.sin(now / 18) * 2 : 0)) * S)}px, ${Math.round((bruno.y - bruno.bob - BH / 2 - 11 - cam) * S)}px) scale(${bruno.size.toFixed(3)})`;
-
 
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(buf, 0, 0, W * S * dpr, H * S * dpr);
@@ -1324,7 +1317,7 @@ function drawGauge() {
   ctx.fillStyle = "#24150e"; ctx.fillRect(x - 4, at(0), 8, at(FLOOR) - at(0)); ctx.fillStyle = "#b5812f"; ctx.fillRect(x - 1, at(0), 2, at(FLOOR) - at(0));
   LEVELS.forEach(([n, name], i) => {
     const sy = at((i + .5) * FH), on = y >= 1 && i === level(); if (sy < (wide() ? 80 : 112) || sy > innerHeight + 30) return;
-    ctx.fillStyle = "#24150e"; ctx.fillRect(x - 18, sy - 17, 36, 34); ctx.fillStyle = on ? "#f4b528" : "#e6c9a0"; ctx.fillRect(x - 15, sy - 14, 30, 28); ctx.fillStyle = on ? "#fff3dc" : "#fff3dc"; ctx.fillRect(x - 15, sy - 14, 30, 3);
+    ctx.fillStyle = "#24150e"; ctx.fillRect(x - 18, sy - 17, 36, 34); ctx.fillStyle = on ? "#f4b528" : "#e6c9a0"; ctx.fillRect(x - 15, sy - 14, 30, 28); ctx.fillStyle = "#fff3dc"; ctx.fillRect(x - 15, sy - 14, 30, 3);
     ctx.textAlign = "center"; ctx.fillStyle = "#24150e"; ctx.fillText(n, x, sy + 2);
     const ny = at(i * FH) + 30; if (ny > (wide() ? 80 : 112) && (wide() || !run)) { label((n === "A" ? "Level A" : n) + "  " + name, 16, ny, "#fff3dc", "left"); if (FACTS[i] && innerWidth > 1000) { ctx.font = "18px 'VT323', monospace"; label(FACTS[i], 16, ny + 22, "#e8c99a", "left"); ctx.font = "23px 'VT323', monospace"; } }
   });
@@ -1376,7 +1369,7 @@ function drawEffects(now, dt, c) {
   const at = run ? run.tier : -1;
   if (run) while (run.tier < TIERS.length - 1 && TIERS[run.tier + 1].pts <= run.pts && y >= run.from + TIERS[run.tier + 1].pts * run.px - .5) passLine(++run.tier);
   // sprinkles stream up off him, thicker the faster he falls
-  if (run && run.stage === "ride" && !calm) for (let i = 0; i < 3; i++) if (Math.random() < speed / 150) fx.push({ x: W / 2 + any(30), y: y - Math.random() * 70, vx: any(14), vy: -18 - Math.random() * 26, g: -14, life: .7 + Math.random() * 1.1, s: 1 + (Math.random() * 2 | 0), c: i ? SPRINKLE[Math.random() * 5 | 0] : TIERS[run.last].color });
+  if (run && run.stage === "ride" && !calm) for (let i = 0; i < 3; i++) if (Math.random() < speed / 150 * dt * 60) fx.push({ x: W / 2 + any(30), y: y - Math.random() * 70, vx: any(14), vy: -18 - Math.random() * 26, g: -14, life: .7 + Math.random() * 1.1, s: 1 + (Math.random() * 2 | 0), c: i ? SPRINKLE[Math.random() * 5 | 0] : TIERS[run.last].color });
   // streaks of light rush past at speed
   if (speed > 70 && !calm) { const n = Math.min(26, speed / 14) | 0; for (let i = 0; i < n; i++) { const x = (i * 97 + 13) % W, len = 8 + speed * (.1 + i % 4 * .03), q = H - ((now * (.35 + i % 5 * .09) + i * 61) % (H + len)); b.fillStyle = `rgba(255,240,205,${Math.min(.3, speed / 900) * (Math.abs(x - W / 2) < 34 ? 1.6 : .6)})`; b.fillRect(x, q | 0, 1, len | 0); } }
   // the world goes dark around a deep answer
@@ -1437,16 +1430,17 @@ function suggest(typed, name) {
   $("say").className = "typo"; $("say").replaceChildren(was, " \u2192 ", now, how); $("answer").value = name; $("answer").focus(); sfx.click();
 }
 
+let landed = 0;      // when the result came up
 let counting = null; // the score runs up only once the result is on screen
 function finish(result, said, cheer) {
   if (phase !== "ask") return;
-  setPhase("dig"); const had = points; points += result.pts;
+  setPhase("dig"); PROMPTS[round].scored = true; const had = points; points += result.pts;
   log.push({ said: said || result.name, name: result.name, pts: result.pts, color: result.color || "#6f9a8c" });
   const land = () => {
     const i = TIERS.indexOf(result);
     if (i >= 0) { sfx.land(result.pts); celebrate(i); shake = calm ? 0 : 10 + i * 3; } else sfx.miss();
     $("game").classList.remove("jolt"); void $("game").offsetWidth; $("game").classList.add("jolt"); // everything jumps when he stops
-    setPhase("land"); $("tag").hidden = true; $("pop").classList.remove("on", "leaving"); void $("pop").offsetWidth; save();
+    setPhase("land"); landed = performance.now(); $("tag").hidden = true; $("pop").classList.remove("on", "leaving"); void $("pop").offsetWidth; save();
     const [, name, what, worth, note] = $("pop").children; drawBadge(i);
     name.textContent = result.name; $("pop").style.setProperty("--c", result.color || "#a9c4ba");
     what.textContent = said ? `\u201c${said}\u201d` : ""; note.textContent = cheer || result.note;
@@ -1494,7 +1488,7 @@ async function sendQueue(name) { // oldest first; whatever doesn't get through s
   try { for (let q = readQueue(name); q.length; q = readQueue(name)) {
     const res = await fetch(FEEDBACK_URL, { method: "POST", body: JSON.stringify(q[0]), keepalive: true }); // keepalive: it still goes if the page is closing; sent as plain text, which Apps Script accepts
     if (!res.ok || (await res.text()) !== "ok") break;
-    writeQueue(readQueue(name).slice(1), name);
+    writeQueue(readQueue(name).filter(item => item.id !== q[0].id), name); // by id: another tab may have sent it and moved the line up
   } } catch {} finally { sending.delete(name); }
 }
 const sendFeedback = () => sendQueue("brunillion-feedback");
@@ -1539,7 +1533,7 @@ addEventListener("pagehide", () => { if (phase === "over") { settle(""); $("join
 function saved() { try { const r = JSON.parse(localStorage.getItem(KEEP)); return r && r.day === today() && r.round > 0 && r.round < PROMPTS.length && r.log.length === r.round ? r : null; } catch { return null; } }
 function resume(r) { ({ round, points, log } = r); y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; ready(); }
 function showResult(r) { load(r.day); ({ points, log } = r); round = PROMPTS.length; y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; over(); }
-function next() { if (phase !== "land") return; sfx.click(); round++; round < PROMPTS.length ? ready() : over(); }
+function next() { if (phase !== "land" || performance.now() - landed < 350) return; /* an Enter meant for the answer box */ sfx.click(); round++; round < PROMPTS.length ? ready() : over(); }
 function shownPoints(now) {
   if (phase === "dig") return points - log[log.length - 1].pts;
   if (!counting) return points;
@@ -1632,7 +1626,6 @@ $("boardOpen").onclick = $("boardMore").onclick = $("endMore").onclick = () => {
 $("allClose").onclick = () => $("allRunners").close();
 $("allRunners").onclick = e => { if (e.target === $("allRunners")) $("allRunners").close(); }; // a click outside the box
 
-
 // how many of today's players gave each answer; it's blank until at least two have finished
 function showShares() {
   showCurve(); showBoard();
@@ -1682,7 +1675,7 @@ function ripClothes() {
 }
 $("play").onclick = () => {
   wake(); sfx.click(); $("play").disabled = true; load(today());
-  const enter = () => { document.body.classList.add("playing"); $("start").hidden = true; $("game").hidden = false; $("toolsToggle").hidden = !TESTING; bruno.show = false; bruno.dressed = false; fx = []; cam = null; bruno.x = null; bruno.y = 0; };
+  const enter = () => { $("start").hidden = true; $("game").hidden = false; $("toolsToggle").hidden = !TESTING; bruno.show = false; bruno.dressed = false; fx = []; cam = null; bruno.x = null; bruno.y = 0; };
   if (playedToday()) { enter(); showResult(playedToday()); return; }
   const cue = calm ? 0 : 620, cutAt = calm ? 0 : 2250;
   if (calm) bruno.dressed = false;
@@ -1700,11 +1693,10 @@ $("answer").oninput = () => { $("say").className = ""; $("say").textContent = ""
 $("form").onsubmit = e => { e.preventDefault(); wake(); submit($("answer").value); };
 addEventListener("resize", resize);
 // on a phone, keep the answer bar just above the keyboard
-if (window.visualViewport) visualViewport.addEventListener("resize", () => document.documentElement.style.setProperty("--kb", Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px"));
+if (window.visualViewport) for (const what of ["resize", "scroll"]) visualViewport.addEventListener(what, () => document.documentElement.style.setProperty("--kb", Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px"));
 resize(); requestAnimationFrame(frame);
 </script>
 <script src="rumble-art.js"></script>
-<script>{ const c = document.getElementById("rat"), a = Art.rat(.58, .3, 0, false, 0); c.getContext("2d").drawImage(a, Math.round((32 - a.width) / 2), Math.round((46 - a.height) / 2 - 1)); }
-</script>
+<script>{ const c = document.getElementById("rat"), a = Art.rat(.58, .3, 0, false, 0); c.getContext("2d").drawImage(a, Math.round((32 - a.width) / 2), Math.round((46 - a.height) / 2 - 1)); }</script>
 </body>
 </html>
