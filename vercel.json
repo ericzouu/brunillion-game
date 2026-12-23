@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/api/today", "destination": "https://brunillion-bank.vercel.app/api/today" }]
+  "rewrites": [{ "source": "/api/tables", "destination": "https://brunillion-bank.vercel.app/api/rumble" }, { "source": "/rumble", "destination": "/rumble.html" }, { "source": "/api/today", "destination": "https://brunillion-bank.vercel.app/api/today" }]
 }
