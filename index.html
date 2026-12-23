@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="Brunillion">
 <meta property="og:title" content="Brunillion · the donut run">
 <meta property="og:description" content="A daily Brown University trivia game. Seven prompts, 25 seconds each. Rarer answers take Bruno further down the SciLi.">
-<meta property="og:image" content="https://brunillion.vercel.app/preview.png">
+<meta property="og:image" content="https://brunillion-game.vercel.app/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Bruno the bear cub holding a donut in front of the SciLi at dusk">
@@ -71,14 +71,16 @@
   /* ---- title: name up top, start button low ---- */
   #start { z-index: 6; transition: opacity .3s; } #start.gone { opacity: 0; }
   .title { position: absolute; top: 13vh; left: 0; right: 0; text-align: center; padding: 0 16px; }
-  @media (max-width: 600px) { .title { top: max(13vh, 112px); } } /* clear of the sound button */
+  @media (max-width: 600px) { .title { top: max(12vh, 62px); } } /* clear of the sound button */
   .title h1 {
     margin: 0; font-weight: 400; line-height: .8; font-size: min(18.5vw, clamp(76px, 12vw, 124px)); white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; text-indent: .05em;
     -webkit-text-stroke: 1.5px var(--cream); text-shadow: 0 4px 0 var(--red), 0 8px 0 var(--red-dark), 0 0 40px rgba(255,190,110,.55);
   }
   .title .label { margin: 34px 0 0; color: #ffe3a3; text-shadow: 0 2px 0 #2b1630, 0 0 12px #2b1630, 0 0 12px #2b1630; font-size: 22px; letter-spacing: .34em; text-indent: .34em; }
   .title p { margin: 18px 0 0; font-size: 20px; text-wrap: balance; text-shadow: 0 2px 0 #2b1630, 0 0 10px #2b1630; }
-  .menu { position: absolute; bottom: max(22px, 4vh); left: 50%; transform: translateX(-50%); width: min(480px, calc(100% - 32px)); }
+  /* the multiplayer table, then the big button in the middle of the page */
+  .menu { position: absolute; bottom: max(22px, 4vh); left: 50%; transform: translateX(-50%); display: grid; gap: 16px; width: min(612px, calc(100% - 26px)); }
+  #boardOpen { justify-self: center; border: 0; padding: 7px 18px 9px; text-transform: uppercase; letter-spacing: .16em; text-indent: .16em; font-size: 17px; line-height: 1; background: rgba(5,22,20,.97); box-shadow: inset 0 0 0 2px #d7a447; } #boardOpen:hover { color: var(--gold); }
   .go {
     --edge: var(--gold); display: block; width: 100%; height: 60px; border: 0; padding: 0 12px; color: var(--cream);
     font-size: 28px; line-height: 1; text-transform: uppercase; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 0 14px rgba(255,220,160,.55);
@@ -86,11 +88,6 @@
   }
   .go:hover { background: rgba(92,24,22,.95); box-shadow: inset 0 0 0 3px #ffd56a, 0 0 0 3px #071917, 0 0 40px rgba(244,181,40,.6); }
   .go:active { transform: translateY(2px); }
-  details { margin-bottom: 14px; }
-  summary { cursor: pointer; width: fit-content; padding: 6px 12px 7px; text-transform: uppercase; letter-spacing: .2em; font-size: 16px; background: rgba(10,36,33,.88); }
-  summary:hover { color: var(--gold); } summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
-  details ul { list-style: none; margin: 0; padding: 14px 16px; font-size: 20px; background: rgba(10,36,33,.97); box-shadow: inset 0 0 0 2px #c9973f; }
-  details li + li { margin-top: 5px; }
 
   /* small square buttons at the right edge */
   .side { position: fixed; top: 64px; right: 10px; z-index: 6; display: grid; gap: 7px; }
@@ -133,7 +130,6 @@
   .asking .bar { animation: rise .25s backwards; }
   .count { display: block; color: #ff8a7a; text-shadow: 0 0 10px rgba(240,82,82,.55); }
   .panel h2 { margin: 16px 0 16px; font-size: clamp(32px, 4.4vw, 38px); font-weight: 400; line-height: 1.08; text-wrap: balance; text-shadow: 0 0 16px rgba(255,225,180,.42); }
-  .by { margin: -6px 0 14px; font-size: 21px; line-height: 1.1; color: var(--gold); } /* who suggested the prompt */
   .hint { color: #a5d3bf; font-size: 18px; letter-spacing: .08em; }
   .ready { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); padding: 12px 22px 13px; font-size: 22px; letter-spacing: .05em; white-space: nowrap; color: #cfe7dc; }
   .ready b { font-weight: 400; display: inline-block; min-width: .7em; }
@@ -190,19 +186,17 @@
   .next { position: absolute; bottom: 12vh; left: 50%; transform: translateX(-50%); width: 224px; font-size: 23px; animation: rise .3s .45s backwards; }
   .next:active { transform: translate(-50%, 2px); }
   @keyframes rise { from { opacity: 0; translate: 0 16px; } }
-  /* Bruno's speech bubble on the title screen */
-  #psst { position: absolute; left: 0; top: 0; width: max-content; max-width: 236px; padding: 9px 14px 10px; background: var(--cream); color: var(--ink); font-size: 23px; line-height: 1.05; text-align: center; text-wrap: balance; box-shadow: 0 0 0 3px var(--ink), 0 6px 0 3px rgba(36,21,14,.3); pointer-events: none; opacity: 0; transition: opacity .2s; }
-  #psst.on { opacity: 1; }
-  #psst::before, #psst::after { content: ""; position: absolute; left: 50%; width: 12px; height: 6px; margin-left: -6px; top: 100%; background: var(--cream); box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink); }
-  #psst::after { width: 4px; margin-left: -2px; margin-top: 6px; box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 3px 0 var(--ink); }
-  /* ---- leaderboard: a panel in the sky on desktop, a button on phones, a section in the results ---- */
-  .who { display: flex; align-items: center; margin-bottom: 16px; height: 50px; padding-right: 14px; background: rgba(5,22,20,.97); box-shadow: inset 0 0 0 2px #d7a447, 0 0 0 3px #071917; cursor: text; }
-  .who:focus-within { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 3px #071917, 0 0 20px rgba(244,181,40,.45); }
-  .who input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0 8px 2px 14px; background: none; caret-color: #ff8a7a; font-size: 26px; } .who input::placeholder { color: #a5d3bf; opacity: 1; }
-  .who span { flex: none; font-size: 18px; color: #a5d3bf; }
-  #board { display: none; position: absolute; top: min(13vh + 165px, 96vh - 434px); left: max(24px, 25vw - 270px); width: 300px; padding: 20px 20px 16px; }
-  .menuRight { position: absolute; top: 0; right: 0; display: flex; gap: 8px; } .menuRight .long { display: none; }
-  .menuRight button { border: 0; padding: 6px 12px 7px; text-transform: uppercase; letter-spacing: .2em; text-indent: .2em; font-size: 16px; line-height: 1.15; background: rgba(10,36,33,.88); } .menuRight button:hover { color: var(--gold); }
+  #board { display: none; position: absolute; top: min(13vh + 165px, 96vh - 456px); left: max(24px, min(25vw - 270px, 50vw - 640px)); width: 300px; padding: 20px 20px 16px; }
+  /* the way to the multiplayer table: framed like the start button, with a tag on its top edge */
+  .rumble { position: relative; display: flex; align-items: center; width: min(352px, 100%); height: 78px; padding: 0 14px; color: var(--cream); text-decoration: none; line-height: 1; }
+  .rumble, #play { background: rgba(10,36,33,.98); box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 6px #071917, 0 2px 0 rgba(7,25,23,.7); } #play { height: 78px; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 6px #071917, 0 5px 0 rgba(7,25,23,.7), 0 0 26px rgba(244,181,40,.38); }
+  .rumble canvas { position: static; flex: none; width: 32px; height: 46px; margin-right: 9px; image-rendering: pixelated; } .rumble b { font-weight: 400; font-size: 28px; text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; }
+  .rumble i { position: absolute; left: 20px; top: -7px; padding: 2px 7px 1px; font-style: normal; font-size: 13px; line-height: 12px; text-transform: uppercase; letter-spacing: .07em; color: #071917; background: var(--gold); box-shadow: 0 0 0 3px #071917; }
+  .rumble { cursor: not-allowed; user-select: none; color: #8d9a96; background: rgba(24,34,33,.96); box-shadow: inset 0 0 0 3px #6d7673, inset 0 0 0 6px #071917, 0 2px 0 rgba(7,25,23,.7); } .rumble canvas { filter: grayscale(1) brightness(.72); } /* not open yet: greyed out, with only the gold label lit */
+  #play:hover { background: rgba(92,24,22,.95); }
+  @media (max-width: 400px) { .rumble b { font-size: 26px; letter-spacing: .09em; } }
+  @media (max-width: 660px) { .rumble { width: 100%; } }
+  @media (max-height: 720px) { .rumble, #play { height: 64px; } .menu { gap: 14px; } }
   .boardTop { display: flex; justify-content: space-between; align-items: center; } .boardTop button { border: 0; margin: -8px; padding: 8px; background: none; color: #a5d3bf; } .boardTop button:hover { color: var(--gold); }
   .boardTop svg { display: block; width: 16px; height: 16px; fill: currentColor; shape-rendering: crispEdges; }
   .runners { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -212,10 +206,12 @@
   .runnersNote { margin: 10px 0 0; padding-left: 6px; font-size: 18px; color: #a5d3bf; }
   #endBoard .more { display: block; margin: 12px 0 0; padding: 6px; border: 0; background: none; color: #a5d3bf; font-size: 20px; text-decoration: underline; text-underline-offset: 4px; } #endBoard .more:hover { color: var(--cream); }
   #allRunners[open] { display: flex; flex-direction: column; } #allRunners .runners { overflow-y: auto; scrollbar-color: #2f6a60 transparent; } #allRunners button { align-self: flex-start; }
-  @media (min-width: 761px) and (min-height: 620px), (min-width: 1130px) and (min-height: 480px) { #board { display: block; } #boardOpen { display: none; } .menuRight .long { display: inline; } }
-  @media (max-width: 480px) { summary, .menuRight button { letter-spacing: .1em; } .menuRight button { text-indent: .1em; padding: 6px 9px 7px; } .menuRight { gap: 6px; } }
-  @media (max-width: 350px) { summary, .menuRight button { font-size: 14px; letter-spacing: .03em; } summary { padding: 6px 8px 7px; } .menuRight button { text-indent: .03em; padding: 6px 7px 7px; } .menuRight { gap: 5px; } }
-  @media (min-width: 1130px) { #board { top: calc(13vh + 165px); } } /* wide enough to sit beside the menu */
+  @media (max-height: 479px) { /* a phone held sideways */
+    .menu { bottom: 12px; gap: 10px; } .rumble, #play { height: 48px; } .rumble canvas { height: 38px; width: 26px; } .rumble b { font-size: 24px; }
+    .title { top: 16px; } .title h1 { font-size: 72px; } #start .title .label { display: none; }
+  }
+  @media (min-width: 761px) and (min-height: 680px), (min-width: 1284px) and (min-height: 480px) { #board { display: block; } #boardOpen { display: none; } } /* above the buttons, or beside them */
+  @media (min-width: 1284px) { #board { top: min(13vh + 165px, 100vh - 290px); } }
   .tag { --edge: var(--c); position: absolute; left: 0; top: 0; padding: 13px 24px 13px; white-space: nowrap; pointer-events: none; line-height: 1; text-align: center; }
   .tag b { display: block; font-size: 30px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; text-indent: .12em; color: color-mix(in srgb, var(--c) 65%, var(--cream)); text-shadow: 0 0 14px var(--c); }
 
@@ -238,6 +234,12 @@
   .you { position: absolute; top: -6px; bottom: 0; width: 4px; margin-left: -2px; background: var(--cream); box-shadow: 0 0 12px rgba(255,243,220,.8); }
   .you b { position: absolute; bottom: 100%; left: 2px; transform: translateX(var(--shift, -50%)); padding: 1px 10px 3px; white-space: nowrap; font-weight: 400; font-size: 21px; line-height: 1.1; color: #071917; background: var(--cream); }
   .axis { display: flex; justify-content: space-between; margin-top: 6px; color: #7fae9c; font-size: 18px; } #crowdNote { margin: 10px 0 0; text-align: center; font-size: 23px; color: var(--cream); }
+  /* after a run: a name for the leaderboard, or not */
+  #join { display: block; margin: 26px 0 0; padding: 18px 20px 14px; background: #0d2c29; box-shadow: inset 0 0 0 2px var(--gold); } #join label { display: block; font-size: 25px; line-height: 1.1; } #join div { display: flex; gap: 10px; margin-top: 13px; }
+  #join input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; padding: 0 14px 2px; background: #071917; caret-color: #ff8a7a; font-size: 26px; box-shadow: inset 0 0 0 2px #7fae9c; } #join input:focus { box-shadow: inset 0 0 0 2px var(--gold); } #join input::placeholder { color: #7fae9c; opacity: 1; }
+  #join button { width: auto; height: 50px; border: 0; padding: 0 20px 2px; background: var(--red); box-shadow: none; font-size: 23px; letter-spacing: .06em; text-indent: .06em; text-transform: uppercase; } #join button:hover { background: #e0303f; }
+  #join #joinNo { height: auto; margin-top: 10px; padding: 2px 0; background: none; color: #a5d3bf; font-size: 20px; letter-spacing: 0; text-indent: 0; text-transform: none; text-decoration: underline; text-underline-offset: 4px; } #join #joinNo:hover { color: var(--cream); }
+  .sheet > #joined { margin-top: 20px; color: var(--gold); }
   #wait { margin: 14px 0 0; text-align: center; color: #a5d3bf; }
   .buttons { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 16px; margin-top: 34px; } .buttons .go { font-size: 24px; letter-spacing: .08em; text-indent: .08em; } .alt { box-shadow: inset 0 0 0 2px #7fae9c, 0 0 0 3px #071917; }
   #recap details { margin: 0 0 8px; background: #0d2c29; border-left: 5px solid var(--c); }
@@ -265,6 +267,7 @@
     .side { top: 72px; right: 8px; grid-auto-flow: column; }
     .tests { top: 108px; right: 8px; }
   }
+  body:has(#start:not([hidden])) .side { top: 18px; right: 18px; } /* nothing else is up there on the title screen */
   @media (max-width: 480px), (max-height: 720px) {
     .pop { top: max(96px, 15vh); } .pop canvas { height: 52px; } .pop strong { margin-top: 16px; } .pop em { margin-top: 14px; } .pop span { margin-top: 10px; } .pop small { margin-top: 12px; } .rate { margin-top: 16px; }
     .next { bottom: 30px; }
@@ -290,25 +293,15 @@
 </div>
 
 <section class="screen" id="start">
-  <div id="psst" hidden>you can now suggest prompts below!</div>
   <div class="title"><h1 aria-label="Brunillion"><span aria-hidden="true" style="--i:0">B</span><span aria-hidden="true" style="--i:1">r</span><span aria-hidden="true" style="--i:2">u</span><span aria-hidden="true" style="--i:3">n</span><span aria-hidden="true" style="--i:4">i</span><span aria-hidden="true" style="--i:5">l</span><span aria-hidden="true" style="--i:6">l</span><span aria-hidden="true" style="--i:7">i</span><span aria-hidden="true" style="--i:8">o</span><span aria-hidden="true" style="--i:9">n</span></h1><div class="label">The donut run</div></div>
   <div class="panel" id="board" hidden>
     <div class="boardTop"><span class="label">Leaderboard</span><button id="boardMore" aria-label="See more of the leaderboard" title="See more"><svg viewBox="0 0 16 16"><path d="M9 1h6v6h-2V5h-1v1h-1v1H9V5h1V4h1V3H9zM1 9h2v2h1v-1h1V9h2v2H6v1H5v1h2v2H1z"/></svg></button></div>
     <ol class="runners"></ol><p class="runnersNote"></p>
   </div>
   <div class="menu">
-    <div class="menuRight"><button id="boardOpen" hidden>Leaderboard</button><button id="ideaOpen">Suggest<span class="long"> a prompt</span></button></div>
-    <details id="how">
-      <summary>How to play</summary>
-      <ul>
-        <li>Give one answer to each prompt.</li>
-        <li>Rarer answers take Bruno further down the SciLi.</li>
-        <li>There are donuts in the basement!</li>
-        <li>Prompts reset every night at midnight. One run a day.</li>
-      </ul>
-    </details>
-    <label class="who" id="who"><input id="name" aria-label="Name for the leaderboard, optional" placeholder="Name (optional)" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go"><span>for the leaderboard</span></label>
+    <div class="rumble"><i>Coming next semester!</i><canvas id="rat" width="32" height="46" aria-hidden="true"></canvas><b>Ratty Rumble</b></div>
     <button class="go" id="play">Start the run</button>
+    <button id="boardOpen" hidden>Leaderboard</button>
   </div>
 </section>
 
@@ -337,7 +330,6 @@
     <div class="panel" id="panel" hidden>
       <span class="count label" id="count"></span>
       <h2 id="prompt"></h2>
-      <div class="by" id="by" hidden></div>
       <div class="hint">Rarer answers ride further down</div>
     </div>
   </div>
@@ -347,6 +339,10 @@
     <div class="top"><span class="label">Run complete</span><span class="label glow" id="endFeet"></span></div>
     <div class="score"><strong id="total"></strong><span id="outOf"></span></div>
     <h2 id="rank"></h2><p id="rankNote"></p>
+    <form id="join" novalidate hidden><label for="name">Add your score to the leaderboard?</label>
+      <div><input id="name" placeholder="Your name" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button>Add me</button></div>
+      <button type="button" id="joinNo">No thanks</button></form>
+    <p id="joined" role="status" hidden></p>
     <div class="label rule">Run log <i>longer is rarer</i></div>
     <div class="chart" id="chart"></div>
     <div id="crowd" hidden>
@@ -379,12 +375,6 @@
   <div class="tests" id="tests" aria-label="Test buttons" hidden></div>
 </section>
 <dialog id="allRunners" aria-labelledby="allTitle"><h2 id="allTitle">Leaderboard</h2><ol class="runners"></ol><p class="runnersNote"></p><button id="allClose" autofocus>Close</button></dialog>
-<dialog id="idea" aria-labelledby="ideaTitle"><h2 id="ideaTitle">Suggest a prompt</h2>
-  <form id="ideaAsk" novalidate><p>Have an idea for a future Brunillion prompt?</p><input id="ideaText" aria-label="Your prompt" placeholder="Name a ..." maxlength="150" autocomplete="off"><button>Submit</button><button type="button" class="alt" id="ideaCancel">Cancel</button></form>
-  <div id="ideaCredit" hidden><p>Would you like to be credited? We'd display your name with the prompt.</p><button id="ideaYes">Yes</button><button class="alt" id="ideaNo">No</button></div>
-  <form id="ideaWho" novalidate hidden><p>What name should we show?</p><input id="ideaName" aria-label="Your name" placeholder="Your name" maxlength="40" autocomplete="name"><button>Submit</button></form>
-  <div id="ideaDone" hidden><p>Thank you!</p><button id="ideaClose">Close</button></div>
-</dialog>
 <dialog id="missed"><h2>Missed answers</h2><div id="missList"></div><button id="missClear">Clear</button><button id="missClose">Close</button></dialog>
 <canvas id="bruno" width="60" height="60" aria-hidden="true"></canvas>
 <div id="fade"></div>
@@ -449,31 +439,45 @@ function distance(a, b) {
   return m[a.length][b.length];
 }
 
+// how many slips turn what was typed into this name, or 9 if it's too far off. A long name forgives more, and so does getting the first letter right
+const once = s => s.replace(/([a-z])\1+/g, "$1"); // "Jockappella" and "Jockapela" both become "jockapela"
+function slips(typed, name, oneWord) {
+  const n = name.length, start = typed[0] === name[0], gap = Math.abs(n - typed.length);
+  if (/\d/.test(typed) && /\d/.test(name) && typed.replace(/\D/g, "") !== name.replace(/\D/g, "")) return 9; // CS19 isn't a slip for CS15
+  const allowed = oneWord ? n >= 8 ? 2 : n >= 4 ? 1 : 0 : start && n >= 14 ? 3 : n >= 9 || start && n === 8 && gap < 2 ? 2 : n >= 5 ? 1
+    : start && n === 4 && (typed.length === 5 || [...typed].sort().join() === [...name].sort().join()) ? 1 : 0; // four letters: only an extra letter or two swapped, or Cake would be Coke
+  if (gap <= allowed) { const d = distance(typed, name); if (d <= allowed) return d; }
+  if (!start || n < 8) return 9;
+  const a = once(typed), b = once(name); if (b.length < 6 || Math.abs(a.length - b.length) > allowed) return 9;
+  const d = distance(a, b); return d <= allowed ? d + .5 : 9; // doubled letters are the easiest thing to get wrong
+}
+
 // the answer on the list, or the one we think was meant, or null
 function check(prompt, text) {
+  const hit = match(prompt, text); if (hit || !prompt.skip) return hit;
+  // a misspelled word that this prompt ignores, like "jounral", is ignored too
+  const skip = prompt.skip.split(" ").filter(w => w.length > 4), words = wordsOf(text, prompt.skip), kept = words.filter(w => !skip.some(k => w.length > 4 && distance(w, k) === 1));
+  return kept.length && kept.length < words.length ? match(prompt, kept.join(" ")) : null;
+}
+function match(prompt, text) {
   const k = key(text, prompt.skip);
   if (!k || prompt.never.has(k)) return null;
   if (prompt.keys.has(k)) return prompt.keys.get(k);
+  const typed = wordsOf(text, prompt.skip), sameWords = typed.length > 1 && prompt.loose.get(loose(typed, prompt.people)); if (sameWords) return sameWords; // the right words in another order
   let best = 9, hit = null;
   for (const [name, h] of prompt.keys) {
-    const allowed = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
-    if (Math.abs(name.length - k.length) > allowed) continue;
-    const n = distance(k, name);
-    if (n > allowed || n > best) continue;
+    const n = slips(k, name);
+    if (n > 3 || n > best) continue;
     hit = n === best && hit !== h ? null : h; best = n; // a tie between two answers is no match
   }
   if (best < 9) return hit;
   // longer answers: a slip in each word is fine (two in a long word), so "kendrik lamarr" still finds Kendrick Lamar.
   // The words must line up one to one, which keeps "Psychology" from passing as "War Psychology".
-  const typed = wordsOf(text, prompt.skip); if (typed.length < 2) return null;
-  const l = loose(typed, prompt.people); if (prompt.loose.get(l)) return prompt.loose.get(l);
+  if (typed.length < 2) return null;
   for (const [words, h] of prompt.spelled) {
     if (words.length !== typed.length) continue;
     let n = 0;
-    for (let i = 0; i < words.length && n <= 4; i++) {
-      const allowed = words[i].length >= 8 ? 2 : words[i].length >= 4 ? 1 : 0, d = Math.abs(words[i].length - typed[i].length) > allowed ? 9 : distance(typed[i], words[i]);
-      n = d > allowed ? 9 : n + d;
-    }
+    for (let i = 0; i < words.length && n <= 4; i++) n += slips(typed[i], words[i], true);
     if (n > 4 || n > best) continue;
     hit = n === best && hit !== h ? null : h; best = n;
   }
@@ -1149,7 +1153,7 @@ function setMuted(v) {
 
 // ---------- state ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let phase = "start", points = 0, round = 0, y = 0, cam = null, move = null, dirt = [], shake = 0;
+let lawn = .7, phase = "start", points = 0, round = 0, y = 0, cam = null, move = null, dirt = [], shake = 0;
 let run = null, tilt = 0, clock = 0, beat = 6, paused = false, popTimer, log = [], before = performance.now();
 
 // One smooth swoop. Everything up to Rare takes the same time, so only the speed tells you how good it was;
@@ -1168,7 +1172,7 @@ function roam(now, dt) {
   const stage = run && run.stage, riding = stage === "ride", ex = liftX(), side = Math.min(W / 2 - 24, wide() ? 178 : 999);
   let tx = W / 2, ty = 0, rate = 2.8;
   if (riding) { tx = ex; ty = y - 5; rate = run.inside ? 1e3 : 11; }
-  else if (phase === "start") { if ($("how").open) ty = Math.min(0, cam + $("how").lastElementChild.getBoundingClientRect().top / S + 3); rate = 9; } // up on the edge of the rules
+  else if (phase === "start") rate = 9;
   else if (phase === "land" || stage === "out") { tx = W / 2 - Math.min(W / 2 - 26, 168); ty = cam + H * (wide() ? .4 : .24); }
   else if (phase === "over") { tx = W / 2 + Math.min(W / 2 - 34, 118); ty = cam + (wide() ? 98 : 92) - $("end").scrollTop / S; }
   else if (phase === "ready" && clock > .75) { tx = W / 2 + Math.min(W / 2 - 40, 150); ty = cam + H * (wide() ? .52 : .56); }
@@ -1177,7 +1181,7 @@ function roam(now, dt) {
   const dx = (tx - bruno.x) * (1 - Math.exp(-dt * rate)), dy = (ty - bruno.y) * (1 - Math.exp(-dt * rate));
   bruno.x += dx; bruno.y += dy; if (dt > 0) { bruno.vx = dx / dt; bruno.vy = dy / dt; }
   if (Math.abs(bruno.vx) > 10) bruno.left = bruno.vx < 0; else bruno.left = phase === "start" ? false : bruno.x > W * .55;
-  bruno.bob = calm || riding && run.inside ? 0 : phase === "start" ? bruno.show ? 10 + (now < bruno.strain ? 0 : Math.abs(Math.sin(now / 150)) * 14) : $("how").open ? 0 : 2 + Math.sin(now / 480) * 2
+  bruno.bob = calm || riding && run.inside ? 0 : phase === "start" ? bruno.show ? 10 + (now < bruno.strain ? 0 : Math.abs(Math.sin(now / 150)) * 14) : 2 + Math.sin(now / 480) * 2
     : Math.sin(now / 440) * 3.4 + Math.sin(now / 1130) * 2.2; // two waves together, so the bobbing never quite repeats
   const size = riding ? .88 : bruno.show ? 1.7 : 1; bruno.size += (size - bruno.size) * Math.min(1, dt * 8);
   if (!calm && now < bruno.wave && Math.random() < .25) dirt.push({ x: bruno.x + (bruno.left ? 10 : -10), y: bruno.y - 34, vx: Math.random() * 2 - 1, vy: -1 - Math.random(), life: 40, s: 2, c: SPRINKLE[Math.random() * 5 | 0] });
@@ -1219,7 +1223,8 @@ const level = () => Math.min(14, Math.max(0, Math.ceil(y / FH - .001) - 1));
 const floorName = () => y < 1 ? "Roof" : level() === 14 ? "Level A" : "Floor " + LEVELS[level()][0];
 
 function draw(now, dt) {
-  const goal = phase === "start" ? -H * .7 : y - H * (run && run.stage === "ride" ? .68 : wide() ? .78 : .74);
+  if (phase === "start") lawn = Math.max(.42, Math.min(.7, (document.querySelector(".menu").offsetTop - 38) / innerHeight)); // the grass sits just above the menu, however tall it is
+  const goal = phase === "start" ? -H * lawn : y - H * (run && run.stage === "ride" ? .68 : wide() ? .78 : .74);
   cam = cam === null || calm ? goal : cam + (goal - cam) * (1 - Math.exp(-dt * (run && run.stage === "ride" ? 3.6 : 5.5))); // it trails him: at full speed he sinks down the screen, then floats back up as he slows
   roam(now, dt);
   const c = Math.round(cam), by = Math.round(bruno.y - bruno.bob), jx = shake > 0 ? Math.round(Math.random() * 4 - 2) : 0; if (shake > 0) shake--;
@@ -1266,10 +1271,6 @@ function draw(now, dt) {
   layer.style.visibility = run && run.stage === "ride" && run.inside ? "hidden" : "visible";
   layer.style.transform = `translate(${Math.round((bruno.x - BW / 2 + jx + (now < bruno.strain ? Math.sin(now / 18) * 2 : 0)) * S)}px, ${Math.round((bruno.y - bruno.bob - BH / 2 - 11 - cam) * S)}px) scale(${bruno.size.toFixed(3)})`;
 
-  if (phase === "start" && !$("psst").hidden) { // rides just over his head
-    const e = $("psst"), w = e.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, bruno.x * S - w / 2));
-    e.style.transform = `translate(${Math.round(x)}px, ${Math.round((bruno.y - 36 - cam) * S - e.offsetHeight - 12)}px)`;
-  }
 
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(buf, 0, 0, W * S * dpr, H * S * dpr);
@@ -1409,7 +1410,7 @@ function setPhase(p) {
 function ready() {
   clock = READY; tried = []; rating = ""; run = null; $("tag").hidden = true;
   if ($("pop").classList.contains("on")) { $("pop").classList.add("leaving"); setTimeout(() => $("pop").classList.remove("on", "leaving"), 560); } // fades as the next prompt rises
-  $("count").textContent = PROMPTS[round].bonus ? "Bonus prompt" : `Prompt ${round + 1} of ${PER_DAY}`; $("prompt").textContent = PROMPTS[round].q; $("by").hidden = !PROMPTS[round].by; $("by").textContent = PROMPTS[round].by ? `Suggested by ${PROMPTS[round].by}` : ""; setPhase("ready");
+  $("count").textContent = PROMPTS[round].bonus ? "Bonus prompt" : `Prompt ${round + 1} of ${PER_DAY}`; $("prompt").textContent = PROMPTS[round].q; setPhase("ready");
 }
 
 function ask() {
@@ -1491,7 +1492,7 @@ const sending = new Set();
 async function sendQueue(name) { // oldest first; whatever doesn't get through stays queued
   if (!FEEDBACK_URL || sending.has(name)) return; sending.add(name);
   try { for (let q = readQueue(name); q.length; q = readQueue(name)) {
-    const res = await fetch(FEEDBACK_URL, { method: "POST", body: JSON.stringify(q[0]) }); // sent as plain text, which Apps Script accepts
+    const res = await fetch(FEEDBACK_URL, { method: "POST", body: JSON.stringify(q[0]), keepalive: true }); // keepalive: it still goes if the page is closing; sent as plain text, which Apps Script accepts
     if (!res.ok || (await res.text()) !== "ok") break;
     writeQueue(readQueue(name).slice(1), name);
   } } catch {} finally { sending.delete(name); }
@@ -1513,7 +1514,7 @@ $("rate").onsubmit = e => {
   if (rating === "category") about = null; else tried = tried.filter(t => t !== answer);
   rating = ""; showAsks(false); $("rateDone").hidden = false; $("next").focus({ preventScroll: true }); sendFeedback();
 };
-sendFeedback(); sendRuns();
+sendFeedback();
 
 // closing the tab mid-run keeps your place for the rest of the day
 const KEEP = "brunillion-run", DONE = "brunillion-done";
@@ -1521,10 +1522,20 @@ let finished = null; // today's result, once there is one: each browser gets one
 try { finished = JSON.parse(localStorage.getItem(DONE)); } catch {}
 const playedToday = () => finished && finished.day === today() && Array.isArray(finished.log) && finished.log.length >= PER_DAY ? finished : null;
 function save() { try { round < PROMPTS.length - 1 ? localStorage.setItem(KEEP, JSON.stringify({ day, round: round + 1, points, log })) : localStorage.removeItem(KEEP); } catch {}
-  if (round === PROMPTS.length - 1) { finished = { day, points, log, name: playerName() }; try { localStorage.setItem(DONE, JSON.stringify(finished)); } catch {} }
+  if (round === PROMPTS.length - 1) { finished = { day, points, log, name: "" }; try { localStorage.setItem(DONE, JSON.stringify(finished)); } catch {} }
   // the run is counted after the seventh prompt: a bonus prompt scores nothing, and the sheet expects seven answers
-  if (round === PER_DAY - 1 && COUNTED) { writeQueue([...readQueue(RUNS), { id: newId(), type: "Run", date: dateOf(day), score: points, name: playerName(), answers: PROMPTS.slice(0, PER_DAY).map((p, i) => ({ prompt: p.q, answer: log[i].said })) }], RUNS); sendRuns(); }
+  // it's held until the player adds a name or says no, since the sheet can't take a name later
+  if (round === PER_DAY - 1 && FEEDBACK_URL) { settle(""); try { localStorage.setItem(HELD, JSON.stringify({ counted: COUNTED, run: { id: newId(), type: "Run", date: dateOf(day), score: points, answers: PROMPTS.slice(0, PER_DAY).map((p, i) => ({ prompt: p.q, answer: log[i].said })) } })); } catch {} }
 }
+const HELD = "brunillion-held", held = () => { try { return JSON.parse(localStorage.getItem(HELD)); } catch { return null; } };
+function settle(name) { // send the run that's waiting, with a name or without
+  const h = held(); if (!h) return;
+  try { localStorage.removeItem(HELD); } catch {}
+  if (name && finished && dateOf(finished.day) === h.run.date) { finished.name = name; try { localStorage.setItem(DONE, JSON.stringify(finished)); } catch {} }
+  if (h.counted) { writeQueue([...readQueue(RUNS), { ...h.run, name }], RUNS); sendRuns(); }
+}
+{ const h = held(); if (h && h.run.date !== dateOf(today())) settle(""); else sendRuns(); } // an earlier day's run that never got an answer
+addEventListener("pagehide", () => { if (phase === "over") { settle(""); $("join").hidden = true; } }); // left without choosing: counted, but not listed
 function saved() { try { const r = JSON.parse(localStorage.getItem(KEEP)); return r && r.day === today() && r.round > 0 && r.round < PROMPTS.length && r.log.length === r.round ? r : null; } catch { return null; } }
 function resume(r) { ({ round, points, log } = r); y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; ready(); }
 function showResult(r) { load(r.day); ({ points, log } = r); round = PROMPTS.length; y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; over(); }
@@ -1558,6 +1569,7 @@ function over() {
     head.append(make("small", "", PROMPTS[i].q), make("span", "", l.said), make("b", "", "+" + l.pts), make("small", "share")); d.append(head, make("div", "all"));
     return d;
   }));
+  const h = held(); $("join").hidden = !h || h.run.date !== dateOf(day); $("joined").hidden = true; $("name").value = playerName();
   showShares(); if (counts) learn();
   $("copy").textContent = "Copy result"; $("end").scrollTop = 0; tellTime();
 }
@@ -1568,7 +1580,7 @@ $("end").addEventListener("scroll", () => { const at = $("end").scrollTop; if (p
 function tellTime() {
   const fresh = today() !== day;
   if (phase === "over") { $("again").hidden = !fresh; $("wait").textContent = fresh ? "New prompts are ready." : `New prompts in ${untilMidnight()}`; }
-  if (phase === "start" && !$("play").disabled) { if (fresh) load(today()); const kept = saved(); $("who").hidden = !!playedToday(); $("play").textContent = playedToday() ? "See today's result" : kept ? `Back to prompt ${kept.round + 1}` : "Start the run"; }
+  if (phase === "start" && !$("play").disabled) { if (fresh) load(today()); const kept = saved(); $("play").textContent = playedToday() ? "See today's result" : kept ? `Back to prompt ${kept.round + 1}` : "Start the run"; }
 }
 setInterval(tellTime, 1000);
 // everyone's scores today as a smooth hill, gold up to your score. It waits for a few players, so one run can't look like a trend.
@@ -1589,10 +1601,13 @@ function showCurve() {
 }
 // ---------- leaderboard ----------
 const NAME = "brunillion-name";
-const playerName = () => $("name").value.replace(/\s+/g, " ").trim();
-try { $("name").value = localStorage.getItem(NAME) || ""; } catch {}
-$("name").oninput = () => { try { localStorage.setItem(NAME, playerName()); } catch {} };
-$("name").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("name").blur(); $("play").click(); } };
+const cleanName = text => text.replace(/\s+/g, " ").trim(), playerName = () => { try { return cleanName(localStorage.getItem(NAME) || ""); } catch { return ""; } }; // the last name they used
+$("join").onsubmit = e => {
+  e.preventDefault(); const name = cleanName($("name").value); if (!name) return $("name").focus();
+  sfx.click(); try { localStorage.setItem(NAME, name); } catch {} settle(name); $("name").blur();
+  $("join").hidden = true; $("joined").hidden = false; $("joined").textContent = `You're in, ${name}. Your score can take a few seconds to show up.`; showBoard();
+};
+$("joinNo").onclick = () => { sfx.click(); settle(""); $("join").hidden = true; };
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 function showBoard() {
   const top = counts && counts.top && counts.top.filter(([name]) => name), mine = playedToday(); /* only runners who gave a name are listed; an older sheet script doesn't send the leaderboard */
@@ -1617,21 +1632,6 @@ $("boardOpen").onclick = $("boardMore").onclick = $("endMore").onclick = () => {
 $("allClose").onclick = () => $("allRunners").close();
 $("allRunners").onclick = e => { if (e.target === $("allRunners")) $("allRunners").close(); }; // a click outside the box
 
-// ---------- suggest a prompt: the idea, then whether to credit them, then their name ----------
-let idea = null; // typed but not sent yet; it goes when the last question is answered or the box is closed
-const ideaStep = id => ["ideaAsk", "ideaCredit", "ideaWho", "ideaDone"].forEach(s => $(s).hidden = s !== id);
-function sendIdea(credit) {
-  if (!idea) return;
-  writeQueue([...readQueue(), { id: newId(), type: "Prompt idea", prompt: idea, credit: credit || "" }]); idea = null; sendFeedback();
-}
-$("ideaOpen").onclick = () => { sfx.click(); idea = null; $("ideaText").value = ""; ideaStep("ideaAsk"); $("idea").showModal(); $("ideaText").focus(); };
-$("ideaAsk").onsubmit = e => { e.preventDefault(); const text = $("ideaText").value.replace(/\s+/g, " ").trim(); if (!text) return; /* an empty box does nothing, with no warning */ idea = text; ideaStep("ideaCredit"); $("ideaYes").focus(); };
-$("ideaYes").onclick = () => { $("ideaName").value = playerName(); ideaStep("ideaWho"); $("ideaName").focus(); };
-$("ideaNo").onclick = () => { sendIdea(""); ideaStep("ideaDone"); $("ideaClose").focus(); };
-$("ideaWho").onsubmit = e => { e.preventDefault(); const name = $("ideaName").value.replace(/\s+/g, " ").trim(); if (!name) return; sendIdea(name); ideaStep("ideaDone"); $("ideaClose").focus(); };
-$("ideaCancel").onclick = $("ideaClose").onclick = () => $("idea").close();
-$("idea").onclick = e => { if (e.target === $("idea")) $("idea").close(); };
-$("idea").addEventListener("close", () => sendIdea("")); // closed before the credit question was answered: still sent, uncredited
 
 // how many of today's players gave each answer; it's blank until at least two have finished
 function showShares() {
@@ -1651,7 +1651,7 @@ function showShares() {
 const shareText = () => `BRUNILLION ${points}/${PER_DAY * 100}\nBruno got to ${floorName() === "Roof" ? "the roof" : floorName()}\n${log.slice(0, PER_DAY).map(l => SQUARE[l.name] || "\u2B1B").join("")}`;
 
 function reset() {
-  clearTimeout(popTimer); $("pop").classList.remove("on", "leaving"); $("game").classList.remove("jolt"); hush(); counting = null; load(today()); finished = null; try { localStorage.removeItem(KEEP); localStorage.removeItem(DONE); } catch {}
+  clearTimeout(popTimer); $("pop").classList.remove("on", "leaving"); $("game").classList.remove("jolt"); hush(); counting = null; load(today()); settle(""); finished = null; try { localStorage.removeItem(KEEP); localStorage.removeItem(DONE); } catch {}
   const top = () => { points = round = y = 0; log = []; dirt = []; fx = []; move = run = null; $("tag").hidden = true; cam = null; bruno.x = null; bruno.wave = 0; ready(); $("fade").classList.remove("on"); };
   if (y > 0 && !calm) { setPhase("dig"); log.length || log.push({ pts: 0 }); move = run = null; $("tag").hidden = true; $("fade").classList.add("on"); popTimer = setTimeout(top, 320); } else top();
 }
@@ -1702,11 +1702,9 @@ addEventListener("resize", resize);
 // on a phone, keep the answer bar just above the keyboard
 if (window.visualViewport) visualViewport.addEventListener("resize", () => document.documentElement.style.setProperty("--kb", Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px"));
 resize(); requestAnimationFrame(frame);
-// Bruno points out the Suggest button, for these two days only
-if (["2026-12-17", "2026-12-18"].includes(dateOf(today()))) {
-  const e = $("psst"); e.hidden = false;
-  setTimeout(() => e.classList.add("on"), 1600); setTimeout(() => e.classList.remove("on"), 4800); setTimeout(() => e.hidden = true, 5100);
-}
+</script>
+<script src="rumble-art.js"></script>
+<script>{ const c = document.getElementById("rat"), a = Art.rat(.58, .3, 0, false, 0); c.getContext("2d").drawImage(a, Math.round((32 - a.width) / 2), Math.round((46 - a.height) / 2 - 1)); }
 </script>
 </body>
 </html>
