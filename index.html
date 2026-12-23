@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
+<title>Brunillion · the donut run</title>
+<meta name="description" content="A daily Brown University trivia game. Seven prompts, 25 seconds each. Rarer answers take Bruno further down the SciLi.">
+<link rel="canonical" href="https://www.brunillion.io/">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- link previews; the picture uses the vercel.app address because some networks block the new domain -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brunillion">
+<meta property="og:title" content="Brunillion · the donut run">
+<meta property="og:description" content="A daily Brown University trivia game. Seven prompts, 25 seconds each. Rarer answers take Bruno further down the SciLi.">
+<meta property="og:image" content="https://brunillion.vercel.app/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bruno the bear cub holding a donut in front of the SciLi at dusk">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#071917">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #24150e; --cream: #fff3dc; --sand: #e6c9a0;
+    --red: #c8202f; --red-dark: #7d1019; --gold: #f4b528;
+    --font: 'VT323', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); }
+  body { font-family: var(--font); color: var(--cream); font-size: 24px; line-height: 1.15; font-synthesis: none; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .screen { position: fixed; inset: 0; pointer-events: none; }
+  .screen > * { pointer-events: auto; }
+
+  /* old-monitor scan lines over everything */
+  .lines {
+    position: fixed; inset: 0; z-index: 9; pointer-events: none;
+    background: repeating-linear-gradient(rgba(36,16,8,.2) 0 1px, transparent 1px 4px),
+                radial-gradient(ellipse at center, transparent 62%, rgba(24,10,6,.38));
+  }
+
+  #bruno { inset: auto; left: 0; top: 0; width: 120px; height: 120px; z-index: 5; pointer-events: none; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(255,170,90,.6)); }
+
+  #fade { position: fixed; inset: 0; z-index: 8; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #fade.on { opacity: 1; }
+
+  /* ---- shared pieces ---- */
+  .plate, .panel, .tag, .ready, .go, .small {
+    --edge: #c9973f; background: rgba(10,36,33,.98); box-shadow: inset 0 0 0 2px var(--edge), 0 0 0 3px #071917, 0 6px 22px rgba(10,4,4,.45);
+  }
+  /* brass screws in the corners, like the plate around the elevator buttons */
+  .plate, .panel {
+    background-image: linear-gradient(var(--gold) 0 0), linear-gradient(var(--gold) 0 0), linear-gradient(var(--gold) 0 0), linear-gradient(var(--gold) 0 0);
+    background-size: 4px 4px; background-repeat: no-repeat;
+    background-position: 7px 7px, calc(100% - 7px) 7px, 7px calc(100% - 7px), calc(100% - 7px) calc(100% - 7px);
+  }
+  .label { text-transform: uppercase; letter-spacing: .22em; font-size: 16px; line-height: 1; color: #a5d3bf; }
+  .glow { color: var(--gold); text-shadow: 0 0 12px rgba(244,181,40,.65); }
+
+  /* ---- title: name up top, start button low ---- */
+  #start { z-index: 6; transition: opacity .3s; } #start.gone { opacity: 0; }
+  .title { position: absolute; top: 13vh; left: 0; right: 0; text-align: center; padding: 0 16px; }
+  @media (max-width: 600px) { .title { top: max(13vh, 112px); } } /* clear of the sound button */
+  .title h1 {
+    margin: 0; font-weight: 400; line-height: .8; font-size: min(18.5vw, clamp(76px, 12vw, 124px)); white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; text-indent: .05em;
+    -webkit-text-stroke: 1.5px var(--cream); text-shadow: 0 4px 0 var(--red), 0 8px 0 var(--red-dark), 0 0 40px rgba(255,190,110,.55);
+  }
+  .title .label { margin: 34px 0 0; color: #ffe3a3; text-shadow: 0 2px 0 #2b1630, 0 0 12px #2b1630, 0 0 12px #2b1630; font-size: 22px; letter-spacing: .34em; text-indent: .34em; }
+  .title p { margin: 18px 0 0; font-size: 20px; text-wrap: balance; text-shadow: 0 2px 0 #2b1630, 0 0 10px #2b1630; }
+  .menu { position: absolute; bottom: max(22px, 4vh); left: 50%; transform: translateX(-50%); width: min(480px, calc(100% - 32px)); }
+  .go {
+    --edge: var(--gold); display: block; width: 100%; height: 60px; border: 0; padding: 0 12px; color: var(--cream);
+    font-size: 28px; line-height: 1; text-transform: uppercase; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 0 14px rgba(255,220,160,.55);
+    box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 3px #071917, 0 0 26px rgba(244,181,40,.38); transition: box-shadow .15s, background .15s;
+  }
+  .go:hover { background: rgba(92,24,22,.95); box-shadow: inset 0 0 0 3px #ffd56a, 0 0 0 3px #071917, 0 0 40px rgba(244,181,40,.6); }
+  .go:active { transform: translateY(2px); }
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; width: fit-content; padding: 6px 12px 7px; text-transform: uppercase; letter-spacing: .2em; font-size: 16px; background: rgba(10,36,33,.88); }
+  summary:hover { color: var(--gold); } summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 0; }
+  details ul { list-style: none; margin: 0; padding: 14px 16px; font-size: 20px; background: rgba(10,36,33,.97); box-shadow: inset 0 0 0 2px #c9973f; }
+  details li + li { margin-top: 5px; }
+
+  /* small square buttons at the right edge */
+  .side { position: fixed; top: 64px; right: 10px; z-index: 6; display: grid; gap: 7px; }
+  .small { width: 32px; height: 28px; padding: 0; border: 0; display: grid; place-items: center; color: var(--sand); }
+  .small svg { width: 18px; height: 14px; fill: currentColor; shape-rendering: crispEdges; }
+  .small:hover { --edge: var(--gold); color: var(--cream); }
+
+  /* ---- readouts, hanging from the top of a 700px column ---- */
+  .hud { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(700px, calc(100% - 20px)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  .plate { width: 120px; height: 68px; padding: 11px 15px 0; } .plate .label { display: block; }
+  .plate strong { display: block; margin-top: 3px; font-size: 30px; line-height: 1; font-weight: 400; }
+  .plate.r { text-align: right; } .plate.r strong { color: #ff8a7a; text-shadow: 0 0 12px rgba(240,82,82,.7); }
+  .progress { padding-top: 9px; text-align: center; }
+  .pips { display: flex; gap: 3px; height: 20px; align-items: center; justify-content: center; }
+  .pips i { width: 14px; height: 14px; background: #123a35; box-shadow: 0 0 0 2px #071917, inset 0 0 0 1px #2f6a60; }
+  .pips .done { background: var(--c); box-shadow: 0 0 0 2px #071917, 0 0 8px var(--c); }
+  .pips .now { width: 18px; height: 18px; background: var(--red); box-shadow: 0 0 0 2px #071917, inset 0 0 0 2px var(--cream), 0 0 16px rgba(240,82,82,.9); }
+  #step { margin-top: 6px; font-size: 14px; white-space: nowrap; color: var(--cream); text-shadow: 0 2px 0 #071917, 0 0 8px #071917; }
+
+  .hud { animation: drop .5s .06s cubic-bezier(.2, .9, .3, 1) backwards; }
+  @keyframes drop { from { translate: 0 -90px; } }
+  .pips .now { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { filter: brightness(1.45); } }
+  .title h1 span { display: inline-block; text-indent: 0; animation: letter .6s calc(var(--i) * 45ms) ease-out backwards, wave 3.2s calc(var(--i) * -.32s) ease-in-out infinite; }
+  /* the title screen arrives in order: letters, tagline, menu, then the leaderboard, which gives its scores time to load (blank rows hold their place until then) */
+  @keyframes letter { 0% { opacity: 0; transform: translateY(-80px) rotate(-10deg); } 45% { opacity: 1; transform: translateY(9px) rotate(2deg); } 72% { transform: translateY(-4px); } }
+  #start .title .label { animation: appear .4s .7s backwards; }
+  #start .menu { animation: settle .5s .9s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  #board { animation: slide .4s 1.1s ease-out backwards; } .runners .blank { opacity: .4; }
+  @keyframes appear { from { opacity: 0; } } @keyframes settle { from { opacity: 0; scale: 1.15; translate: 0 20px; } } @keyframes slide { from { opacity: 0; translate: -24px 0; } }
+  @keyframes wave { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 3px; } }
+
+  /* ---- prompt card: rises in, drifts up while you read, then hovers ---- */
+  .mid { position: absolute; top: clamp(112px, 20vh, 168px); left: 50%; transform: translateX(-50%); width: min(480px, calc(100% - 28px)); }
+  .panel { padding: 26px 26px 22px; }
+  .reading .panel { animation: surface 3s .4s cubic-bezier(.2, .7, .3, 1) backwards; }
+  @keyframes surface { 0% { opacity: 0; translate: 0 130px; } 12% { opacity: 1; translate: 0 74px; } 34% { translate: 0 26px; } 100% { translate: 0 0; } }
+  .asking .panel { animation: hover 5.5s ease-in-out infinite; }
+  @keyframes hover { 50% { translate: 0 -7px; } }
+  .asking .bar { animation: rise .25s backwards; }
+  .count { display: block; color: #ff8a7a; text-shadow: 0 0 10px rgba(240,82,82,.55); }
+  .panel h2 { margin: 16px 0 16px; font-size: clamp(32px, 4.4vw, 38px); font-weight: 400; line-height: 1.08; text-wrap: balance; text-shadow: 0 0 16px rgba(255,225,180,.42); }
+  .by { margin: -6px 0 14px; font-size: 21px; line-height: 1.1; color: var(--gold); } /* who suggested the prompt */
+  .hint { color: #a5d3bf; font-size: 18px; letter-spacing: .08em; }
+  .ready { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); padding: 12px 22px 13px; font-size: 22px; letter-spacing: .05em; white-space: nowrap; color: #cfe7dc; }
+  .ready b { font-weight: 400; display: inline-block; min-width: .7em; }
+
+  /* ---- answer bar, along the bottom (--kb lifts it over a phone keyboard) ---- */
+  .bar { position: absolute; bottom: calc(26px + var(--kb, 0px)); left: 50%; transform: translateX(-50%); width: min(610px, calc(100% - 24px)); z-index: 6; }
+  .row { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 0 2px 9px; }
+  form { display: flex; gap: 10px; }
+  /* the timer is a jar of honey running out */
+  .jar { position: relative; flex: none; width: 56px; height: 62px; background: #123a35; box-shadow: inset 0 0 0 3px var(--sand), 0 0 0 3px #071917, 0 0 18px rgba(244,181,40,.45); overflow: hidden; display: grid; place-items: center; }
+  .jar::before { content: ""; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 10px; background: var(--red); border-bottom: 3px solid var(--sand); }
+  .jar i { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 0; background: var(--gold); border-top: 3px solid #ffe08a; }
+  #secs { position: relative; z-index: 1; margin-top: 9px; font-size: 34px; line-height: 1; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+  .field { flex: 1; min-width: 0; }
+  .field input { display: block; width: 100%; height: 52px; border: 0; padding: 8px 14px; background: rgba(5,22,20,.97); color: var(--cream); caret-color: #ff8a7a; font-size: 26px; box-shadow: inset 0 0 0 2px #d7a447, 0 0 0 3px #071917; }
+  .field input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 3px #071917, 0 0 20px rgba(244,181,40,.45); }
+  .field input::placeholder { color: #7fae9c; }
+  .fuse { height: 4px; background: #123a35; margin-top: 6px; box-shadow: 0 0 0 2px #071917; }
+  .fuse i { display: block; height: 100%; width: 100%; background: var(--gold); box-shadow: 0 0 10px rgba(244,181,40,.8); }
+  .low .field input, .low .field input:focus { box-shadow: inset 0 0 0 2px #f05252, 0 0 0 3px #071917, 0 0 22px rgba(240,82,82,.5); }
+  .low .jar { animation: thump .85s ease-out infinite; } @keyframes thump { 12% { scale: 1.1; } 45% { scale: 1; } }
+  .low .jar i, .low .fuse i { background: #f05252; border-color: #ff9c8c; box-shadow: 0 0 12px rgba(240,82,82,.9); }
+  form button { border: 0; width: 80px; height: 58px; padding: 0; background: var(--red); text-transform: uppercase; letter-spacing: .16em; text-indent: .16em; font-size: 24px; box-shadow: inset 0 0 0 2px #f0606a, 0 0 0 3px #071917, 0 7px 0 var(--red-dark), 0 0 18px rgba(200,32,47,.5); }
+  form button:hover:enabled { background: #e0303f; }
+  form button:active { transform: translateY(3px); }
+  #say.typo { justify-self: center; margin: 0 auto 8px; padding: 10px 22px 12px !important; text-align: center; font-size: 25px; line-height: 1.1; color: var(--cream); background: #071917 !important; box-shadow: inset 0 0 0 2px #c9973f; }
+  #say.typo s { text-decoration: none; color: #86ab9e; } #say.typo b { font-weight: 400; color: var(--gold); } #say.typo small { display: block; margin-top: 7px; font-size: 18px; color: #a5d3bf; }
+  #say { margin: 0; min-height: 1.15em; font-size: 20px; color: #ffc9bf; } #say:not(:empty) { padding: 4px 10px 5px; background: rgba(10,36,33,.9); }
+
+  /* ---- result, and the answer riding down with Bruno ---- */
+  .pop { --c: #a9c4ba; position: absolute; top: 22vh; left: 0; right: 0; padding: 0 16px; text-align: center; pointer-events: none; visibility: hidden; display: grid; justify-items: center; }
+  .pop.on { visibility: visible; }
+  .pop.leaving { opacity: 0; transition: opacity .55s; }
+  .pop > * { opacity: 0; }
+  .pop.on > * { opacity: 1; animation: slam .34s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  .pop canvas { position: static; width: auto; height: 60px; image-rendering: pixelated; filter: drop-shadow(0 0 14px var(--c)); }
+  .pop strong { margin-top: 22px; font-size: 46px; font-weight: 400; line-height: 1; text-transform: uppercase; letter-spacing: .17em; text-indent: .17em; color: var(--c); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent), 0 0 34px var(--c); }
+  .pop em { margin-top: 20px; font-style: normal; font-size: 25px; letter-spacing: .06em; } .pop em:empty { display: none; }
+  .pop span { margin-top: 14px; font-size: 23px; letter-spacing: .05em; } .pop span b { font-weight: 400; color: var(--c); text-shadow: 0 0 12px var(--c); }
+  .pop small { margin-top: 18px; font-size: 18px; letter-spacing: .13em; color: #86ab9e; }
+  .pop.on strong { animation-delay: .05s; } .pop.on em { animation-delay: .14s; } .pop.on span { animation-delay: .22s; } .pop.on small { animation-delay: .3s; }
+  .rate { display: block; margin-top: 26px; pointer-events: auto; font-size: 19px; color: #a5d3bf; }
+  .pop.on .rate { animation: none; }
+  .rate button, .rate select { width: auto; height: auto; box-shadow: none; text-transform: none; letter-spacing: .03em; text-indent: 0; font-size: 19px; }
+  .rate .ask { display: block; margin: 0 auto; padding: 6px 8px; background: none; color: #a5d3bf; text-decoration: underline; text-underline-offset: 4px; } .rate .ask:hover { background: none; color: var(--cream); }
+  #rateBox { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+  .rate select, .rate input { max-width: 210px; border: 0; padding: 8px 10px; color: var(--cream); background: #0d2c29; box-shadow: inset 0 0 0 2px #7fae9c; font: inherit; font-size: 19px; }
+  .rate input { width: 180px; } .rate #rateEmail { width: 236px; max-width: 236px; } .rate input::placeholder { color: #7fae9c; }
+  .rate #rateWhy { flex-basis: 100%; margin: 0; font-size: 17px; color: #86ab9e; }
+  #rateSend { padding: 8px 16px; background: var(--red); } .rate p { margin: 6px 0; }
+  @keyframes slam { from { opacity: 0; transform: scale(1.7); } }
+  .jolt .hud, .jolt .tag, .jolt .pop { animation: jolt .5s linear; }
+  @keyframes jolt { 0%, 100% { translate: 0 0; } 12% { translate: 9px 6px; } 25% { translate: -8px -4px; } 38% { translate: 7px -5px; } 50% { translate: -5px 4px; } 64% { translate: 4px 2px; } 80% { translate: -2px -1px; } }
+  .next { position: absolute; bottom: 12vh; left: 50%; transform: translateX(-50%); width: 224px; font-size: 23px; animation: rise .3s .45s backwards; }
+  .next:active { transform: translate(-50%, 2px); }
+  @keyframes rise { from { opacity: 0; translate: 0 16px; } }
+  /* Bruno's speech bubble on the title screen */
+  #psst { position: absolute; left: 0; top: 0; width: max-content; max-width: 236px; padding: 9px 14px 10px; background: var(--cream); color: var(--ink); font-size: 23px; line-height: 1.05; text-align: center; text-wrap: balance; box-shadow: 0 0 0 3px var(--ink), 0 6px 0 3px rgba(36,21,14,.3); pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #psst.on { opacity: 1; }
+  #psst::before, #psst::after { content: ""; position: absolute; left: 50%; width: 12px; height: 6px; margin-left: -6px; top: 100%; background: var(--cream); box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink); }
+  #psst::after { width: 4px; margin-left: -2px; margin-top: 6px; box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 3px 0 var(--ink); }
+  /* ---- leaderboard: a panel in the sky on desktop, a button on phones, a section in the results ---- */
+  .who { display: flex; align-items: center; margin-bottom: 16px; height: 50px; padding-right: 14px; background: rgba(5,22,20,.97); box-shadow: inset 0 0 0 2px #d7a447, 0 0 0 3px #071917; cursor: text; }
+  .who:focus-within { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 3px #071917, 0 0 20px rgba(244,181,40,.45); }
+  .who input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0 8px 2px 14px; background: none; caret-color: #ff8a7a; font-size: 26px; } .who input::placeholder { color: #a5d3bf; opacity: 1; }
+  .who span { flex: none; font-size: 18px; color: #a5d3bf; }
+  #board { display: none; position: absolute; top: min(13vh + 165px, 96vh - 434px); left: max(24px, 25vw - 270px); width: 300px; padding: 20px 20px 16px; }
+  .menuRight { position: absolute; top: 0; right: 0; display: flex; gap: 8px; } .menuRight .long { display: none; }
+  .menuRight button { border: 0; padding: 6px 12px 7px; text-transform: uppercase; letter-spacing: .2em; text-indent: .2em; font-size: 16px; line-height: 1.15; background: rgba(10,36,33,.88); } .menuRight button:hover { color: var(--gold); }
+  .boardTop { display: flex; justify-content: space-between; align-items: center; } .boardTop button { border: 0; margin: -8px; padding: 8px; background: none; color: #a5d3bf; } .boardTop button:hover { color: var(--gold); }
+  .boardTop svg { display: block; width: 16px; height: 16px; fill: currentColor; shape-rendering: crispEdges; }
+  .runners { list-style: none; margin: 12px 0 0; padding: 0; }
+  .runners li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; padding: 4px 6px 5px; font-size: 22px; line-height: 1.1; } .runners li > :first-child { text-align: right; color: #7fae9c; }
+  .runners li > :nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .runners li > :last-child { color: var(--gold); }
+  .runners .me { background: #4a3a12; box-shadow: inset 3px 0 0 var(--gold); }
+  .runnersNote { margin: 10px 0 0; padding-left: 6px; font-size: 18px; color: #a5d3bf; }
+  #endBoard .more { display: block; margin: 12px 0 0; padding: 6px; border: 0; background: none; color: #a5d3bf; font-size: 20px; text-decoration: underline; text-underline-offset: 4px; } #endBoard .more:hover { color: var(--cream); }
+  #allRunners[open] { display: flex; flex-direction: column; } #allRunners .runners { overflow-y: auto; scrollbar-color: #2f6a60 transparent; } #allRunners button { align-self: flex-start; }
+  @media (min-width: 761px) and (min-height: 620px), (min-width: 1130px) and (min-height: 480px) { #board { display: block; } #boardOpen { display: none; } .menuRight .long { display: inline; } }
+  @media (max-width: 480px) { summary, .menuRight button { letter-spacing: .1em; } .menuRight button { text-indent: .1em; padding: 6px 9px 7px; } .menuRight { gap: 6px; } }
+  @media (max-width: 350px) { summary, .menuRight button { font-size: 14px; letter-spacing: .03em; } summary { padding: 6px 8px 7px; } .menuRight button { text-indent: .03em; padding: 6px 7px 7px; } .menuRight { gap: 5px; } }
+  @media (min-width: 1130px) { #board { top: calc(13vh + 165px); } } /* wide enough to sit beside the menu */
+  .tag { --edge: var(--c); position: absolute; left: 0; top: 0; padding: 13px 24px 13px; white-space: nowrap; pointer-events: none; line-height: 1; text-align: center; }
+  .tag b { display: block; font-size: 30px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; text-indent: .12em; color: color-mix(in srgb, var(--c) 65%, var(--cream)); text-shadow: 0 0 14px var(--c); }
+
+  .done .hud { display: none; }
+  .end { position: absolute; inset: 0; overflow-y: auto; background: rgba(6,24,22,.95); z-index: 6; }
+  .sheet { width: min(600px, calc(100% - 36px)); margin: 0 auto; padding: max(40px, 7vh) 0 60px; }
+  .top { display: flex; justify-content: space-between; padding-right: 44px; } .top .label { font-size: 18px; }
+  .score { margin-top: 22px; line-height: .8; } .score strong { font-size: 108px; font-weight: 400; text-shadow: 0 0 26px rgba(255,225,180,.5); } .score span { margin-left: 12px; font-size: 26px; color: #a5d3bf; }
+  .sheet h2 { margin: 20px 0 0; font-weight: 400; font-size: 36px; line-height: 1; color: var(--gold); }
+  .sheet > p { margin: 6px 0 0; color: #cfe7dc; }
+  .rule { display: flex; align-items: center; gap: 14px; margin: 38px 0 16px; } .rule i { font-style: normal; text-transform: none; letter-spacing: .04em; font-size: 18px; color: #7fae9c; } .rule::after { content: ""; flex: 1; border-top: 2px dashed #2f6a60; }
+  .chart { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 250px; padding: 0 0 34px; background: repeating-linear-gradient(transparent 0 52px, #1d4a44 52px 54px); border-top: 2px solid #2f6a60; }
+  .lane { position: relative; } .lane span { position: absolute; bottom: -32px; left: 0; right: 0; text-align: center; color: #7fae9c; font-size: 20px; }
+  .lane i { position: absolute; top: 0; left: calc(50% - 2px); width: 4px; height: calc(var(--d) * .86); background: linear-gradient(transparent, var(--c)); transform-origin: top; animation: fall .7s cubic-bezier(.7, 0, .2, 1) backwards; }
+  .lane b { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); padding: 1px 8px 3px; font-weight: 400; font-style: normal; font-size: 21px; line-height: 1.1; color: #071917; background: var(--c); box-shadow: 0 0 16px var(--c); }
+  @keyframes fall { from { height: 0; } }
+  .curve { position: relative; height: 150px; margin-top: 44px; border-bottom: 2px solid #2f6a60; }
+  .hill { position: absolute; inset: 0; display: flex; align-items: flex-end; } .hill i { flex: 1; height: var(--h); background: #1f5a51; border-top: 4px solid #7fae9c; transform-origin: bottom; animation: rise .6s cubic-bezier(.2, .8, .3, 1) backwards; } .hill .under { background: #8a6a1c; border-color: var(--gold); }
+  @keyframes rise { from { transform: scaleY(0); } }
+  .you { position: absolute; top: -6px; bottom: 0; width: 4px; margin-left: -2px; background: var(--cream); box-shadow: 0 0 12px rgba(255,243,220,.8); }
+  .you b { position: absolute; bottom: 100%; left: 2px; transform: translateX(var(--shift, -50%)); padding: 1px 10px 3px; white-space: nowrap; font-weight: 400; font-size: 21px; line-height: 1.1; color: #071917; background: var(--cream); }
+  .axis { display: flex; justify-content: space-between; margin-top: 6px; color: #7fae9c; font-size: 18px; } #crowdNote { margin: 10px 0 0; text-align: center; font-size: 23px; color: var(--cream); }
+  #wait { margin: 14px 0 0; text-align: center; color: #a5d3bf; }
+  .buttons { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 16px; margin-top: 34px; } .buttons .go { font-size: 24px; letter-spacing: .08em; text-indent: .08em; } .alt { box-shadow: inset 0 0 0 2px #7fae9c, 0 0 0 3px #071917; }
+  #recap details { margin: 0 0 8px; background: #0d2c29; border-left: 5px solid var(--c); }
+  #recap summary { width: auto; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 10px 16px 12px; text-transform: none; letter-spacing: 0; text-shadow: none; list-style: none; } #recap summary::-webkit-details-marker { display: none; }
+  #recap .share { color: #7fae9c; } #recap .share:empty { display: none; } .sheet .fine { margin-top: 22px; text-align: center; font-size: 18px; color: #7fae9c; }
+  #recap summary:hover { background: #123a35; }
+  #recap small { grid-column: 1 / -1; font-size: 18px; color: #a5d3bf; } #recap summary span { font-size: 27px; } #recap summary b { font-size: 27px; font-weight: 400; color: var(--c); }
+  .all { padding: 2px 16px 14px; } .all p { margin: 9px 0 0; font-size: 20px; line-height: 1.2; color: #e8f3ec; } .all b { display: block; font-weight: 400; color: var(--c); }
+
+  /* ---- test drawer ---- */
+  .tests { position: absolute; top: 64px; right: 52px; width: 230px; background: rgba(10,36,33,.95); box-shadow: inset 0 0 0 2px #c9973f; padding: 12px; display: grid; gap: 6px; z-index: 7; }
+  .tests button { border: 0; background: #123a35; padding: 4px 10px; font-size: 18px; line-height: 1.1; text-align: left; border-left: 5px solid var(--c, #8a6a52); }
+  .tests button:hover:enabled { background: #1d544c; }
+  dialog { background: #071917; color: var(--cream); border: 0; box-shadow: inset 0 0 0 2px #c9973f; padding: 22px 26px; width: min(440px, calc(100% - 32px)); max-height: 70vh; }
+  dialog::backdrop { background: rgba(24,10,6,.7); }
+  dialog h2 { margin: 0 0 8px; font-weight: 400; font-size: 34px; line-height: 1; }
+  dialog p { margin: 0 0 12px; font-size: 21px; color: #cfe7dc; }
+  dialog input { display: block; width: 100%; height: 48px; border: 0; padding: 6px 12px; background: #0d2c29; color: var(--cream); font-size: 24px; box-shadow: inset 0 0 0 2px #7fae9c; } dialog input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--gold); } dialog input::placeholder { color: #7fae9c; }
+  dialog form { display: block; } dialog form button { width: auto; height: auto; font-size: inherit; text-transform: none; letter-spacing: 0; text-indent: 0; box-shadow: none; } dialog form button:active { transform: none; }
+  dialog .alt, dialog form .alt { background: #123a35; box-shadow: inset 0 0 0 2px #7fae9c; } dialog form button:hover:enabled { background: #e0303f; } dialog form .alt:hover:enabled { background: #1d544c; }
+  dialog button { border: 0; background: var(--red); color: var(--cream); padding: 8px 18px; margin: 12px 8px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .pop.on > * { opacity: 1; } }
+  @media (max-width: 760px) {
+    .side { top: 72px; right: 8px; grid-auto-flow: column; }
+    .tests { top: 108px; right: 8px; }
+  }
+  @media (max-width: 480px), (max-height: 720px) {
+    .pop { top: max(96px, 15vh); } .pop canvas { height: 52px; } .pop strong { margin-top: 16px; } .pop em { margin-top: 14px; } .pop span { margin-top: 10px; } .pop small { margin-top: 12px; } .rate { margin-top: 16px; }
+    .next { bottom: 30px; }
+  }
+  @media (max-width: 480px) {
+    .label { letter-spacing: .14em; }
+    .plate { width: 92px; padding: 11px 13px 0; } .plate strong { font-size: 28px; } #step { font-size: 13px; letter-spacing: .1em; }
+    .title .label { font-size: 18px; letter-spacing: .2em; text-indent: .2em; }
+    .panel { padding: 22px 20px 18px; }
+    .go { font-size: 25px; letter-spacing: .1em; text-indent: .1em; }
+    form { gap: 8px; } form button { width: 64px; font-size: 22px; letter-spacing: .08em; text-indent: .08em; } .jar { width: 52px; }
+    .pop strong { font-size: 37px; letter-spacing: .1em; text-indent: .1em; } .pop small { letter-spacing: .07em; }
+    .ready { font-size: 19px; padding: 11px 14px 12px; letter-spacing: 0; } .buttons { grid-auto-flow: row; } .top { padding-right: 96px; } .sheet { padding-top: 78px; } .score strong { font-size: 92px; }
+    .tag { padding: 11px 16px; } .tag b { font-size: 25px; letter-spacing: .04em; text-indent: .04em; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="side">
+  <button class="small" id="sound" aria-pressed="true"></button>
+  <button class="small" id="toolsToggle" aria-expanded="false" aria-label="Test tools" title="Test tools" hidden><svg viewBox="0 0 18 14"><path d="M1 3h16v2H1zM1 9h16v2H1zM4 1h4v6H4zM11 7h4v6h-4z"/></svg></button>
+</div>
+
+<section class="screen" id="start">
+  <div id="psst" hidden>you can now suggest prompts below!</div>
+  <div class="title"><h1 aria-label="Brunillion"><span aria-hidden="true" style="--i:0">B</span><span aria-hidden="true" style="--i:1">r</span><span aria-hidden="true" style="--i:2">u</span><span aria-hidden="true" style="--i:3">n</span><span aria-hidden="true" style="--i:4">i</span><span aria-hidden="true" style="--i:5">l</span><span aria-hidden="true" style="--i:6">l</span><span aria-hidden="true" style="--i:7">i</span><span aria-hidden="true" style="--i:8">o</span><span aria-hidden="true" style="--i:9">n</span></h1><div class="label">The donut run</div></div>
+  <div class="panel" id="board" hidden>
+    <div class="boardTop"><span class="label">Leaderboard</span><button id="boardMore" aria-label="See more of the leaderboard" title="See more"><svg viewBox="0 0 16 16"><path d="M9 1h6v6h-2V5h-1v1h-1v1H9V5h1V4h1V3H9zM1 9h2v2h1v-1h1V9h2v2H6v1H5v1h2v2H1z"/></svg></button></div>
+    <ol class="runners"></ol><p class="runnersNote"></p>
+  </div>
+  <div class="menu">
+    <div class="menuRight"><button id="boardOpen" hidden>Leaderboard</button><button id="ideaOpen">Suggest<span class="long"> a prompt</span></button></div>
+    <details id="how">
+      <summary>How to play</summary>
+      <ul>
+        <li>Give one answer to each prompt.</li>
+        <li>Rarer answers take Bruno further down the SciLi.</li>
+        <li>There are donuts in the basement!</li>
+        <li>Prompts reset every night at midnight. One run a day.</li>
+      </ul>
+    </details>
+    <label class="who" id="who"><input id="name" aria-label="Name for the leaderboard, optional" placeholder="Name (optional)" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go"><span>for the leaderboard</span></label>
+    <button class="go" id="play">Start the run</button>
+  </div>
+</section>
+
+<section class="screen" id="game" hidden>
+  <div class="hud">
+    <div class="plate"><span class="label">Floor</span><strong class="glow" id="feet">Roof</strong></div>
+    <div class="progress"><div class="pips" id="pips"></div><div class="label" id="step"></div></div>
+    <div class="plate r"><span class="label">Points</span><strong id="points">0</strong></div>
+  </div>
+  <div class="pop" id="pop" role="status"><canvas id="badge" width="17" height="17" aria-hidden="true"></canvas><strong></strong><em></em><span></span><small></small>
+    <form class="rate" id="rate" hidden>
+      <p id="rateDone" hidden>Thanks, we'll take a look.</p>
+      <button type="button" class="ask" id="rateOpen">Think it's in the wrong category? Submit feedback</button>
+      <button type="button" class="ask" id="missOpen"></button>
+      <div id="rateBox" hidden>
+        <select id="missWhat" aria-label="Which answer"></select><input id="missText" aria-label="Your answer" placeholder="Your answer" maxlength="60" autocomplete="off">
+        <label for="rateTo">should be</label><select id="rateTo" required></select>
+        <input id="rateEmail" type="email" aria-label="Brown email, optional" placeholder="Brown email (optional)" maxlength="80" autocomplete="email" pattern="[^@\s]+@([A-Za-z0-9\-]+\.)*[Bb][Rr][Oo][Ww][Nn]\.[Ee][Dd][Uu]" aria-describedby="rateWhy" title="Use an address ending in brown.edu, or leave this blank">
+        <button id="rateSend">Send</button>
+        <p id="rateWhy">Only add your email if you're happy for us to follow up.</p>
+      </div>
+    </form>
+  </div>
+  <div class="tag" id="tag" hidden><b></b></div>
+  <div class="mid">
+    <div class="panel" id="panel" hidden>
+      <span class="count label" id="count"></span>
+      <h2 id="prompt"></h2>
+      <div class="by" id="by" hidden></div>
+      <div class="hint">Rarer answers ride further down</div>
+    </div>
+  </div>
+  <div class="ready" id="ready">Going down. The clock starts in <b class="glow"></b></div>
+  <button class="go next" id="next" hidden>Next prompt</button>
+  <div class="end" id="end" hidden><div class="sheet">
+    <div class="top"><span class="label">Run complete</span><span class="label glow" id="endFeet"></span></div>
+    <div class="score"><strong id="total"></strong><span id="outOf"></span></div>
+    <h2 id="rank"></h2><p id="rankNote"></p>
+    <div class="label rule">Run log <i>longer is rarer</i></div>
+    <div class="chart" id="chart"></div>
+    <div id="crowd" hidden>
+      <div class="label rule">Today's players <i id="crowdSize"></i></div>
+      <div class="curve" id="curve" role="img"><div class="hill" id="hill"></div><div class="you" id="you"><b></b></div></div>
+      <div class="axis" aria-hidden="true"><span>0</span><span>350</span><span>700</span></div>
+      <p id="crowdNote"></p>
+    </div>
+    <div id="endBoard" hidden>
+      <div class="label rule">Leaderboard</div>
+      <ol class="runners"></ol><p class="runnersNote"></p><button class="more" id="endMore">See more</button>
+    </div>
+    <div class="buttons"><button class="go" id="copy">Copy result</button><button class="go alt" id="again" hidden>Play today's prompts</button></div>
+    <p id="wait"></p>
+    <div class="label rule">Your answers <i>tap one for every answer</i></div>
+    <div id="recap"></div>
+    <p class="fine">Answers are counted anonymously to work out how rare they are.</p>
+  </div></div>
+  <div class="bar" id="bar" hidden>
+    <div class="row"><p id="say" role="status"></p></div>
+    <form id="form">
+      <div class="jar"><i id="honey"></i><span id="secs"></span></div>
+      <div class="field">
+        <input id="answer" aria-label="Your answer" placeholder="Name one" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="fuse"><i id="fuse"></i></div>
+      </div>
+      <button>Go</button>
+    </form>
+  </div>
+  <div class="tests" id="tests" aria-label="Test buttons" hidden></div>
+</section>
+<dialog id="allRunners" aria-labelledby="allTitle"><h2 id="allTitle">Leaderboard</h2><ol class="runners"></ol><p class="runnersNote"></p><button id="allClose" autofocus>Close</button></dialog>
+<dialog id="idea" aria-labelledby="ideaTitle"><h2 id="ideaTitle">Suggest a prompt</h2>
+  <form id="ideaAsk" novalidate><p>Have an idea for a future Brunillion prompt?</p><input id="ideaText" aria-label="Your prompt" placeholder="Name a ..." maxlength="150" autocomplete="off"><button>Submit</button><button type="button" class="alt" id="ideaCancel">Cancel</button></form>
+  <div id="ideaCredit" hidden><p>Would you like to be credited? We'd display your name with the prompt.</p><button id="ideaYes">Yes</button><button class="alt" id="ideaNo">No</button></div>
+  <form id="ideaWho" novalidate hidden><p>What name should we show?</p><input id="ideaName" aria-label="Your name" placeholder="Your name" maxlength="40" autocomplete="name"><button>Submit</button></form>
+  <div id="ideaDone" hidden><p>Thank you!</p><button id="ideaClose">Close</button></div>
+</dialog>
+<dialog id="missed"><h2>Missed answers</h2><div id="missList"></div><button id="missClear">Clear</button><button id="missClose">Close</button></dialog>
+<canvas id="bruno" width="60" height="60" aria-hidden="true"></canvas>
+<div id="fade"></div>
+<div class="lines"></div>
+
+<script>const SETS = {}; let latest; function addDay(d) { SETS[d.day] = latest = d; } // days the server has sent us, by number</script>
+<script src="/api/today?js"></script>
+<script>
+if (!latest) { const b = document.getElementById("play"); b.textContent = "Couldn't load. Try again"; b.onclick = () => location.reload(); throw new Error("Today's prompts didn't load"); }
+const { first: FIRST_DAY, perDay: PER_DAY } = latest;
+const $ = id => document.getElementById(id);
+
+// ---------- things you'll want to change ----------
+const SECONDS = 25, READY = 3;
+const TIERS = [
+  { name: "Cub",                 pts: 10,  note: "Half of campus said that",     color: "#b9a894" },
+  { name: "Scholar",             pts: 30,  note: "You did the reading",          color: "#5cb8b2" },
+  { name: "Rare",                pts: 60,  note: "Hardly anyone said that",      color: "#f05252" },
+  { name: "Deep cut",            pts: 85,  note: "From the back of the stacks",            color: "#b088ea" },
+  { name: "One in a Brunillion", pts: 100, note: "Going all the way down",                color: "#f4b528" },
+];
+// roof to basement
+const LEVELS = [["14", "Library Tech Offices"], ["13", "The Stacks"], ["12", "More Stacks"], ["11", "Map Collection"], ["10", "RI Innovative Policy Lab"], ["9", "Data and Social Science Labs"], ["8", "Robotics"], ["7", "Teaching and Learning"], ["6", "Language Studies"], ["5", "U-FLi Center"], ["4", "Quiet Study"], ["3", "Sheridan Center"], ["2", "The Mez"], ["1", "Lobby and Cafe"], ["A", "Friedman Study Center"]];
+
+// short facts under some floor names, from the library's pages and Wikipedia
+const FACTS = { 0: "180 feet up", 11: "The Science Center moved in here in 2010", 13: "Open since 1971", 14: "27,000 square feet of study space" };
+
+// Feedback, and a count of everyone's answers, go to a Google Sheet. Setup steps are in feedback-sheet.gs; paste the web app address here.
+// Until then (or if a send fails) it waits in the player's browser and is sent on a later visit.
+const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbx1-4h7FC3u0tU9LXtJRc5nI1styDVSC4QzQYsAsdHldEC0K_HZbcm5VLtFRrCB8WEcdg/exec";
+
+
+// ---------- answer checking ----------
+const FILLER = new Set(["the", "library", "restaurant", "hall", "dorm", "dormitory", "quad", "quadrangle"]);
+const wordsOf = (s, skip = "") => { const also = skip.split(" "), words = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/['\u2019.!]/g, "")
+  .split(/[^a-z0-9]+/).filter(Boolean);
+  const kept = words.filter(w => !FILLER.has(w) && !also.includes(w)); return kept.length ? kept : words; };
+const key = (s, skip) => wordsOf(s, skip).join("");
+// the same words in any order, without the little joining words: "Economics, Philosophy, Politics" or "Healing Caribbean Traditional"
+const SMALL = new Set(["and", "of", "in", "at", "for", "a", "an", "on", "to"]);
+const loose = (words, inOrder) => { const kept = words.filter(w => !SMALL.has(w)), all = (kept.length ? kept : words).slice(); return (inOrder ? all : all.sort()).join(" "); }; // names keep their order: Ray Charles isn't Charles Ray
+
+function prepare(p) {
+  p.answers = []; p.keys = new Map(); p.spelled = []; p.loose = new Map(); /* answers of two or more words, word by word and in any order */ const last = new Map(); p.never = new Set((p.not || "").split(";").map(n => key(n, p.skip)));
+  p.tiers.forEach((list, tier) => list.split(";").forEach(entry => {
+    const names = entry.split("|").map(s => s.trim()), hit = { name: names[0], tier, guess: tier }; p.answers.push(hit);
+    names.forEach(n => { const w = wordsOf(n, p.skip); p.keys.set(w.join(""), hit); if (w.length > 1) { p.spelled.push([w, hit]); const l = loose(w, p.people); p.loose.set(l, p.loose.has(l) && p.loose.get(l) !== hit ? null : hit); } });
+    const w = key(names[0].replace(/ Jr\.$/, "").split(" ").pop());
+    if (p.people && tier < 3 && w.length > 3) last.set(w, last.has(w) ? null : hit);
+  }));
+  last.forEach((hit, w) => { if (hit && !p.keys.has(w)) p.keys.set(w, hit); });
+}
+
+// edits needed to turn a into b; swapping two neighbours counts as one
+function distance(a, b) {
+  const m = [...Array(a.length + 1)].map((_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) m[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1);
+  }
+  return m[a.length][b.length];
+}
+
+// the answer on the list, or the one we think was meant, or null
+function check(prompt, text) {
+  const k = key(text, prompt.skip);
+  if (!k || prompt.never.has(k)) return null;
+  if (prompt.keys.has(k)) return prompt.keys.get(k);
+  let best = 9, hit = null;
+  for (const [name, h] of prompt.keys) {
+    const allowed = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
+    if (Math.abs(name.length - k.length) > allowed) continue;
+    const n = distance(k, name);
+    if (n > allowed || n > best) continue;
+    hit = n === best && hit !== h ? null : h; best = n; // a tie between two answers is no match
+  }
+  if (best < 9) return hit;
+  // longer answers: a slip in each word is fine (two in a long word), so "kendrik lamarr" still finds Kendrick Lamar.
+  // The words must line up one to one, which keeps "Psychology" from passing as "War Psychology".
+  const typed = wordsOf(text, prompt.skip); if (typed.length < 2) return null;
+  const l = loose(typed, prompt.people); if (prompt.loose.get(l)) return prompt.loose.get(l);
+  for (const [words, h] of prompt.spelled) {
+    if (words.length !== typed.length) continue;
+    let n = 0;
+    for (let i = 0; i < words.length && n <= 4; i++) {
+      const allowed = words[i].length >= 8 ? 2 : words[i].length >= 4 ? 1 : 0, d = Math.abs(words[i].length - typed[i].length) > allowed ? 9 : distance(typed[i], words[i]);
+      n = d > allowed ? 9 : n + d;
+    }
+    if (n > 4 || n > best) continue;
+    hit = n === best && hit !== h ? null : h; best = n;
+  }
+  return hit;
+}
+
+// rejected answers are kept in this browser so real ones can be added to the lists
+const readMisses = () => { try { return JSON.parse(localStorage.getItem("brunillion-missed")) || {}; } catch { return {}; } };
+function saveMiss(q, text) {
+  const all = readMisses(), k = q + " / " + text.trim().toLowerCase().slice(0, 60);
+  all[k] = (all[k] || 0) + 1;
+  try { localStorage.setItem("brunillion-missed", JSON.stringify(all)); } catch {}
+}
+
+// ---------- today's prompts: they change at midnight in Providence, wherever the player is ----------
+const CLOCK = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const ASKED = new URLSearchParams(location.search), TESTING = ASKED.has("test"); // ?test shows the test drawer, ?test&day=3 plays day 3
+const SLOW = Math.abs(latest.now - Date.now()) > 12e4 ? latest.now - Date.now() : 0; // how far off this computer's clock is, if it's badly set
+function rhodeIsland() { const p = {}; CLOCK.formatToParts(Date.now() + SLOW).forEach(x => p[x.type] = +x.value); return p; }
+const PREVIEW = TESTING && +ASKED.get("day") > 0 ? ASKED.get("day") - 1 : null, PASSWORD = "brunillion-preview";
+function today() { // days since FIRST_DAY. At midnight it stays on the old day until the new prompts have arrived
+  const p = rhodeIsland(), n = PREVIEW ?? Math.round((Date.UTC(p.year, p.month - 1, p.day) - Date.parse(FIRST_DAY)) / 864e5);
+  if (SETS[n]) return n;
+  getDay(); return latest.day;
+}
+let asking = false; // one request at a time, and a pause before trying again
+async function getDay() {
+  if (asking) return; asking = true;
+  try {
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); let word = "";
+    if (PREVIEW !== null && !local) { word = localStorage.getItem(PASSWORD) || window.prompt("Preview password") || ""; if (!word) return; }
+    const got = await fetch(PREVIEW === null ? "/api/today" : `/api/today?day=${PREVIEW + 1}`, word ? { headers: { "x-preview": word } } : {});
+    if (got.status === 401) { localStorage.removeItem(PASSWORD); alert("That preview password didn't work. Refresh to try again."); return; }
+    if (!got.ok) throw 0;
+    const d = await got.json(); if (word) localStorage.setItem(PASSWORD, word);
+    if (!SETS[d.day]) addDay(d);
+    setTimeout(() => asking = false, 5000);
+  } catch { setTimeout(() => asking = false, 15000); }
+}
+function untilMidnight() { const p = rhodeIsland(), m = Math.ceil((86400 - p.hour * 3600 - p.minute * 60 - p.second) / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; }
+let day, PROMPTS;
+function load(n) { if (n === day) return; if (day !== undefined) { counts = null; setTimeout(learn); } day = n; PROMPTS = SETS[n].prompts; for (const p of PROMPTS) if (!p.keys) prepare(p); }
+
+// ---------- what players really answer ----------
+// The sheet keeps a tally of answers per day. When a prompt comes back, everything players said on earlier days sets its
+// rarity. Today's answers never change today's points, so 9am and 9pm are scored the same.
+const dateOf = n => new Date(Date.parse(FIRST_DAY) + n * 864e5).toISOString().slice(0, 10);
+const COUNTED = !!FEEDBACK_URL && !TESTING && location.hostname !== "localhost" && location.hostname !== "127.0.0.1"; // test runs aren't counted
+const ENOUGH = 40;                                  // answers needed before real numbers replace our guesses
+const SHARES = [.12, .05, .02, .007, 0];            // the smallest share of answers for each tier, common to rarest
+const GUESSES = [.18, .08, .03, .012, .003];        // roughly what each tier's answers get, which counts as 50 made-up answers
+const own = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : 0;
+let counts = null, offline = !FEEDBACK_URL; // offline: the last try to load them failed
+async function learn() {
+  if (!FEEDBACK_URL) return;
+  const n = day;
+  try {
+    const got = await (await fetch(`${FEEDBACK_URL}?date=${dateOf(n)}`)).json();
+    if (got.v !== 1 || n !== day) return;
+    counts = got; offline = false; showBoard(); if (phase === "start") setRarity();
+    if (phase === "over") showShares();
+  } catch { offline = true; showBoard(); } // no connection, or the sheet's script is an older version: our guesses stand
+}
+function setRarity() {
+  for (const p of PROMPTS) {
+    const past = own(counts.past, p.q), total = p.answers.reduce((sum, a) => sum + own(past, a.name), 0);
+    // each prompt has one top answer, set in the bank: real numbers move the others between the first four tiers only
+    for (const a of p.answers) a.tier = total < ENOUGH || a.guess === 4 ? a.guess : Math.min(3, SHARES.findIndex(s => (50 * GUESSES[a.guess] + own(past, a.name)) / (50 + total) >= s));
+  }
+}
+load(today()); learn();
+
+// ---------- scene ----------
+const FH = 120;                           // art pixels per floor
+const TOPSTOP = 84, PX = (FH * 15 - TOPSTOP) / (PER_DAY * 100); // the elevator's highest stop, just under the roof, and the drop per point
+const S = 2;                              // screen pixels per art pixel
+const canvas = $("c"), ctx = canvas.getContext("2d");
+const SKY = 900, DEEP = 800, TOP = 460, FLOOR = FH * 15, UNDER = 460;
+let bare, tower, blinkers = [], dpr, W, H, world, buf, b, dark, d;
+const mk = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+const oval = (g, x, y, rx, ry, c) => { g.fillStyle = c; for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - (j / (ry + .5)) ** 2)); g.fillRect(Math.round(x - w), Math.round(y + j), w * 2 + 1, 1); } };
+
+// the donut, for the Naked Donut Run
+const DONUT = (() => { const c = mk(11, 11), g = c.getContext("2d"); for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { const q = Math.hypot(x - 5, y - 5); if (q > 5.4 || q < 1.5) continue; g.fillStyle = q > 4.7 ? "#a8602c" : q < 2.2 ? "#c94f7c" : x + y < 8 ? "#ffb3cd" : x + y > 14 ? "#dd6a96" : "#f58bb0"; g.fillRect(x, y, 1, 1); } [[3, 2, "#fff"], [7, 2, "#ffe08a"], [8, 5, "#7fd8e8"], [2, 6, "#ffe08a"], [5, 8, "#fff"], [7, 8, "#9be08a"]].forEach(([x, y, c]) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); }); return c; })();
+
+// Bruno: a small round bear cub sitting up, hugging his donut.
+const BW = 60, BH = 60, SIZE = .62;
+const FUR = ["#e8a868", "#d08c4c", "#b27038", "#90552a", "#6e3d1e", "#502a14", "#381c0d"];
+// what he wears on the title screen, until the run starts
+const SHIRT = ["#ff8078", "#ee5354", "#d4353f", "#b32431", "#8f1826", "#6d101c", "#4d0a14"], JEANS = ["#8fb2dd", "#6b93c8", "#4f78b0", "#3c6096", "#2d4a78", "#21375c", "#172844"];
+const cloth = (rows, pal) => { const c = mk(rows[0].length, rows.length), g = c.getContext("2d"); rows.forEach((row, y) => [...row].forEach((k, x) => { if (pal[k]) { g.fillStyle = pal[k]; g.fillRect(x, y, 1, 1); } })); return c; };
+const TORN = [
+  cloth(["...oo.....oo....", "..oaaoo.ooaao...", ".oaaaaooaaaaaoo.", "oaaaaaaaaaaaabbo", "obaaaawwwaaabbbo", ".oooaawaawaabooo", "...oaawwwaabo...", "...oaawaawabo...", "...oaawwwaabo...", "...oaaaaaabbo...", "...obaobabobo...", "....o.o.oo.o...."], { o: "#4d0a14", a: "#d4353f", b: "#a31f2d", w: "#fff3dc" }),
+  cloth(["ooooooooooo", "obbybbbbcco", "oaaaaaaabco", "oaaaaaaabco", "oaaaooaabco", "oaaao.oabco", "oaaao.oabco", "oaaao.oabco", "obaao.oabbo", "oaboo.obaoo", ".oo....oo.."], { o: "#172844", a: "#4f78b0", b: "#6b93c8", c: "#2d4a78", y: "#f4b528" }),
+];
+// a badge for each rarity: paw, mortarboard, gem, book, crowned donut (a = rarity color, b = light, c = dark)
+const BADGES = [
+  ["...aa..aa...", "..abbaabba..", "..abbaabba..", "aa.aa..aa.aa", "abba....abba", "abba.aa.abba", ".aa.abba.aa.", "...abbbba...", "..abbbbbba..", "..abbbbbba..", "...aa..aa..."],
+  [".......a.......", ".....aabaa.....", "...aabbbbbaa...", ".aabbbbbbbbbaa.", "aabbbbbbbbbbbaa", "..aabbbbbbbaa.c", "...caabbbaac..c", "...cccaaaccc..c", "...ccccccccc..c", "....ccccccc..cc", ".............cc"],
+  ["..aaaaaaaaa..", ".abbbcbbbcba.", "abbbcbbbbbcba", "aaaaaaaaaaaaa", ".abbcbbbcbba.", "..abbcbcbba..", "...abbcbba...", "....abbba....", ".....aba.....", "......a......"],
+  [".aaaaa...aaaaa.", "abbbbba.abbbbba", "abcccbbabbcccba", "abbbbbbabbbbbba", "abcccbbabbcccba", "abbbbbbabbbbbba", "abcccbbabbcccba", "abbbbbbabbbbbba", ".aaaaaabaaaaaa.", "......aaa......"],
+  ["a....a....a", "aa..aba..aa", "abaabbbaaba", "aaaaaaaaaaa", "...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", "..........."],
+];
+function drawBadge(i) {
+  const el = $("badge"), g = el.getContext("2d"); el.style.display = i < 0 ? "none" : ""; if (i < 0) return;
+  const mix = (hex, to, k) => "#" + [1, 3, 5].map(q => Math.round(parseInt(hex.substr(q, 2), 16) * (1 - k) + to * k).toString(16).padStart(2, "0")).join("");
+  const art = cloth(BADGES[i], { a: TIERS[i].color, b: mix(TIERS[i].color, 255, .55), c: mix(TIERS[i].color, 0, .45) });
+  el.width = art.width; el.height = art.height; g.drawImage(art, 0, 0); if (i === 4) g.drawImage(DONUT, 0, 4);
+}
+const bears = new Map();
+function bear(pitch, step, breath, blink, flip, wave = 0, dressed = false) {
+  const id = [pitch, step, breath, blink, flip, wave, dressed].join();
+  if (bears.has(id)) return bears.get(id);
+  const c = mk(BW, BH), g = c.getContext("2d"), a = pitch * Math.PI / 180, dig = Math.max(0, pitch) / 60;
+  if (flip) { g.translate(BW, 0); g.scale(-1, 1); }
+  const put = (x, y, col, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  // body space (facing right, y down) to sprite pixels
+  const spin = (x, y, t) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)];
+  const at = (x, y) => { const [u, v] = spin(x * SIZE, y * SIZE, a); return [BW / 2 + u, BH / 2 + v]; };
+  const fuzz = (x, y) => { const n = Math.sin(x * 12.99 + y * 78.23) * 43758.5; return n - Math.floor(n); };
+
+  function part(x, y, rx, ry, turn = 0, shade = 0, ramp = FUR) {
+    const [cx, cy] = at(x, y), t = a + turn, m = Math.ceil(Math.max(rx, ry) * SIZE) + 1; rx *= SIZE; ry *= SIZE;
+    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
+      const px = Math.round(cx) + i, py = Math.round(cy) + j, [u, v] = spin(px - cx, py - cy, -t), n = u / rx, k = v / ry, r2 = n * n + k * k;
+      if (r2 > 1) continue;
+      const [lx, ly] = spin(n, k, t), z = Math.sqrt(1 - r2);
+      const light = -lx * .34 * (flip ? -1 : 1) - ly * .62 + z * .62;
+      const coat = (fuzz(Math.round(u / 2), Math.round(v)) - .5) * .13;
+      let tone = (1 - light) * 5.2 + coat * 3.6 + shade - .2;
+      if (r2 > .7 && lx * (flip ? -.5 : .5) + ly > .1) tone += 1.5; // a dark crease where one section tucks under the next
+      put(px, py, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(tone)))]);
+    }
+  };
+  function leg(x, y, len, swing, w, shade, ramp = FUR) {
+    const dx = Math.sin(swing), dy = Math.cos(swing), px = x + dx * len, py = y + dy * len;
+    part(x + dx * len * .45, y + dy * len * .45, w, len * .62, -swing, shade, ramp);
+    part(px + dy * 1.4, py - dx * 1.4, 4.2, 3, -swing, shade + .2);
+    for (const q of [-.6, 1.4]) { const [u, v] = at(px + dy * 5.4 + dx * q, py - dx * 5.4 + dy * q); put(u, v, shade > 1 ? "#c98f5c" : "#ffe3b8"); } // claws
+  }
+
+  const up = -breath * 1.4, paddle = step * .45, hx = 4.5 + dig * 2, hy = -9 + up + dig;
+  const top = dressed ? SHIRT : FUR, low = dressed ? JEANS : FUR;
+  leg(0, 12, 5, 1.45 - paddle, 3.4, 1.5, low);
+  leg(3, 1, 6, 1.1, 3, 1.5, top);
+  part(-13.5, 13, 3.2, 3.2, 0, .2);                       // round tail
+  part(-3, 6, 10.4, 12, 0, 0, top); part(3.6, 7, 4.6, 7.6, 0, dressed ? -.4 : -1.2, top); // one smooth body, pale belly
+  part(-5, 12.5, 8, 6.8, 0, 0, low);                                  // haunch
+  leg(-2, 13, 6, 1.4 + paddle, 3.8, -.2, low);
+  if (wave) { const t = -2.45 + wave * .28; leg(-5, 0, 12, t, 3.2, .2); const [u, v] = at(-5 + Math.sin(t) * 18, Math.cos(t) * 18); g.drawImage(DONUT, Math.round(u - 5), Math.round(v - 5)); }
+  part(hx + 5.5, hy - 9, 4.2, 4.4, 0, 1.2);
+  part(hx, hy, 11, 10, 0, -.2);
+  part(hx - 5.5, hy - 8.5, 5, 5, -.2, -.4); part(hx - 5, hy - 8, 2.6, 2.8, 0, 0, ["#a35a42", "#8d4935", "#763a29"]);
+  part(hx + 9, hy + 3.4, 5.2, 4.2, .05, -.8, ["#ffeccb", "#f8d8a8", "#e8bf88", "#cc9a60", "#a8763f"]);
+  { const [u, v] = at(hx + 13.2, hy + 1); put(u - 1, v - 1, "#24110a", 3, 2); }
+  { const [u, v] = at(hx + 3.6, hy - .4); if (blink) put(u - 1, v, "#24110a", 3, 1); else { put(u - 1, v - 1, "#24110a", 3, 4); put(u, v - 1, "#ffffff", 2, 2); } }
+
+  if (!wave) { const [u, v] = at(13, 6.5); g.drawImage(DONUT, Math.round(u - 5), Math.round(v - 5)); }
+  leg(1, 2, 7.5, 1.05 + paddle * .3, 3.2, -.4, top); // near arm, over the donut
+
+  // outline in the darkest fur tone
+  const im = g.getImageData(0, 0, BW, BH).data, on = (x, y) => x >= 0 && y >= 0 && x < BW && y < BH && im[(y * BW + x) * 4 + 3] > 0, edge = [];
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) edge.push([x, y]);
+  g.setTransform(1, 0, 0, 1, 0, 0); edge.forEach(([x, y]) => put(x, y, "#34190c"));
+  bears.set(id, c);
+  return c;
+}
+
+function paintWorld() {
+  world = mk(W, SKY + DEEP);
+  const g = world.getContext("2d");
+  let seed = 1764;
+  const R = (n = 1) => (seed = (seed * 16807) % 2147483647) / 2147483647 * n;
+  const pick = a => a[R(a.length) | 0];
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y + SKY), Math.round(w), Math.round(h)); };
+  const o = (x, y, rx, ry, c) => oval(g, x, y + SKY, rx, ry, c);
+  const cx = W / 2 | 0;
+
+  // dusk sky with the sun going down behind the hill
+  paintSky(g, W, 0, SKY, cx + 60);
+  for (let i = 0; i < W / 3; i++) r(R(W), -230 - R(560), 1, 1, pick(["#ffe9c4", "#c9a9b8", "#9d86ac"]));
+  for (let i = 0; i < W / 46; i++) g.drawImage(makeCloud(R), R(W + 80) - 80 | 0, SKY - 120 - R(230) | 0);
+  bare = g.getImageData(0, SKY - 130, W, 130).data; // remembered so the campus can be lifted off it later
+
+  // far ridge and rooftops
+  for (let x = 0; x < W; x++) r(x, -26 - Math.sin(x / 47) * 7 - Math.sin(x / 19) * 3, 1, 40, "#a5596a");
+  for (let x = 0; x < W;) {
+    const w = 12 + R(26) | 0, h = 14 + R(22) | 0; r(x, -h, w, h, "#7d4459");
+    if (R() > .5) for (let k = 0; k < w / 2; k++) r(x + k, -h - k * .6, w - k * 2, 1, "#6c3a50");
+    for (let k = 4; k < w - 4; k += 6) if (R() > .45) r(x + k, -h + 6, 2, 3, "#f3b56c");
+    if (R() > .8) { r(x + w / 2 - 2, -h - 14, 4, 14, "#6c3a50"); r(x + w / 2 - 1, -h - 22, 2, 8, "#6c3a50"); }
+    x += w;
+  }
+
+  const bricks = (x, y, w, h, [base, hi, lo]) => { r(x, y, w, h, lo); for (let j = 0; j < h; j += 3) for (let i = j % 2 ? -3 : 0; i < w; i += 6) { const a = Math.max(0, i), e = Math.min(w, i + 5); if (e > a) r(x + a, y + j, e - a, Math.min(2, h - j), R() > .8 ? hi : base); } };
+  const red = ["#a2463a", "#b65a48", "#833428"];
+
+  const stone = "#e6d6ba", stoneLo = "#b8a488", slate = ["#5c5566", "#6e6678", "#484252"], iron = "#1d1a20";
+
+  // campus center: long brick front, gabled middle with a tall arched window and two banners
+  const hx = cx - 256, hw = 158, mid = hx + 79;
+  for (let k = 0; k < 10; k++) { r(hx + k, -60 - k, hw - k * 2, 1, slate[k % 3 ? 0 : 1]); if (k % 2) for (let x = k; x < hw - k; x += 5) r(hx + x, -60 - k, 1, 1, slate[2]); }
+  for (const q of [43, 107]) { bricks(hx + q, -88, 8, 28, red); r(hx + q - 1, -90, 10, 2, stone); r(hx + q + 1, -92, 6, 2, "#5a2a22"); }
+  bricks(hx, -58, hw, 58, red);
+  r(hx - 2, -61, hw + 4, 3, stone); r(hx - 2, -58, hw + 4, 1, stoneLo); r(hx, -19, hw, 2, stone); r(hx, -17, hw, 1, "#833428"); r(hx, -3, hw, 3, stoneLo);
+  const sash = (x, y, w, h) => { const lit = R() > .35; r(x - 1, y - 2, w + 2, 2, stone); r(x - 1, y + h, w + 2, 1, stone); r(x, y, w, h, lit ? "#ffd06b" : "#55485c"); if (lit) r(x, y, w, 2, "#ffe7a6"); r(x, y + (h >> 1), w, 1, "#f4ead4"); r(x + (w >> 1), y, 1, h, "#f4ead4"); r(x - 1, y, 1, h, "#f4ead4"); r(x + w, y, 1, h, "#f4ead4"); };
+  for (const q of [5, 18, 31, 121, 134, 147]) { sash(hx + q, -52, 6, 8); sash(hx + q, -35, 6, 11); sash(hx + q, -14, 6, 9); }
+  // the gabled middle
+  const px0 = mid - 31, pw = 62;
+  bricks(px0, -62, pw, 62, red); r(px0, -19, pw, 2, stone);
+  for (let k = 0; k < 17; k++) { const w = 34 - k * 2; r(mid - w, -62 - k, w * 2, 1, stone); if (k > 1 && k < 15) bricks(mid - w + 5, -62 - k, w * 2 - 10, 1, red); }
+  r(px0 - 3, -62, pw + 6, 2, stone); r(px0 - 3, -60, pw + 6, 1, stoneLo); r(mid - 3, -71, 6, 6, stone); r(mid - 2, -70, 4, 4, stoneLo);
+  for (const q of [-28, 22]) { sash(mid + q, -35, 6, 11); r(mid + q - 1, -50, 8, 7, stone); r(mid + q, -49, 6, 5, stoneLo); sash(mid + q, -13, 6, 9); }
+  // arched window over a balcony
+  for (let k = 0; k < 12; k++) { const w = Math.round(11 * Math.sqrt(1 - (k / 11.5) ** 2)); r(mid - w, -45 - k, w * 2, 1, stone); if (k < 10) { const v = Math.round(9 * Math.sqrt(1 - (k / 10) ** 2)); r(mid - v, -45 - k, v * 2, 1, "#ffe0a0"); } }
+  r(mid - 11, -45, 22, 23, stone); r(mid - 9, -45, 18, 22, "#ffd787"); r(mid - 9, -45, 18, 1, stone);
+  for (const q of [-5, 4]) r(mid + q, -54, 1, 32, "#f4ead4"); for (const q of [-38, -31]) r(mid - 9, q, 18, 1, "#f4ead4"); r(mid - 1, -56, 2, 11, "#f4ead4"); for (let k = 0; k < 8; k++) { r(mid - k, -46 - k, 1, 1, "#f4ead4"); r(mid + k, -46 - k, 1, 1, "#f4ead4"); }
+  r(mid - 14, -22, 28, 1, stoneLo); r(mid - 14, -28, 28, 1, iron); for (let x = -14; x < 14; x += 2) r(mid + x, -28, 1, 6, iron);
+  for (const q of [-10, -3, 4]) { r(mid + q - 1, -16, 8, 13, stone); r(mid + q, -15, 6, 12, "#ffd787"); r(mid + q + 3, -15, 1, 12, "#f4ead4"); r(mid + q, -10, 6, 1, "#f4ead4"); }
+  // banners, side doors, steps
+  for (const q of [-19, 14]) { r(mid + q, -60, 6, 40, "#b81f2e"); r(mid + q, -60, 1, 40, "#d8404a"); r(mid + q + 5, -60, 1, 40, "#8a1420"); r(mid + q + 1, -48, 4, 5, "#fff3dc"); r(mid + q + 2, -43, 2, 1, "#fff3dc"); r(mid + q + 2, -48, 1, 5, "#b81f2e"); r(mid + q + 1, -46, 4, 1, "#b81f2e"); }
+  for (const q of [-40, 33]) { r(mid + q - 2, -19, 11, 19, stone); r(mid + q - 3, -21, 13, 2, stone); r(mid + q, -15, 7, 15, "#54301f"); r(mid + q, -18, 7, 3, "#ffd787"); r(mid + q + 3, -15, 1, 15, "#2e1712"); }
+  for (let k = 0; k < 4; k++) r(mid - 20 - k * 2, -4 + k, 40 + k * 4, 1, k % 2 ? stoneLo : stone);
+  // reclining bronze on its plinth
+  r(mid - 13, -7, 26, 8, "#cfc3b0"); r(mid - 13, -7, 26, 1, "#eee4d2"); r(mid + 11, -7, 2, 8, "#a3967f");
+  const bronze = "#2f5a50"; o(mid - 8, -11, 3, 3, bronze); o(mid - 9, -15, 1, 2, bronze); o(mid - 2, -9, 5, 1, bronze); o(mid + 4, -11, 3, 3, bronze); o(mid + 9, -9, 3, 1, bronze); r(mid - 10, -15, 1, 4, "#5f9486"); r(mid + 2, -14, 4, 1, "#5f9486"); r(mid - 4, -10, 5, 1, "#5f9486");
+
+  // the SciLi: ribbon windows between tall concrete pylons. Lobby + 11 window floors + recessed floor + top floor = 14
+  const tx = cx + Math.round(Math.max(88, Math.min(142, W / 2 - 58))), con = ["#b89c83", "#cfb59b", "#94795f", "#7a614c"];
+  const pylon = (x, w, h) => { r(tx + x, -h, w, h, con[0]); for (let k = 0; k < w; k += 2) r(tx + x + k, -h, 1, h, k % 4 ? "#b0947b" : "#c2a78d"); r(tx + x, -h, w, 1, con[1]); r(tx + x + w - 1, -h, 1, h, con[2]); for (let y = 9; y < h; y += 11) r(tx + x, -h + y, w, 1, con[2]); };
+  r(tx + 10, -118, 34, 118, con[0]);
+  pylon(0, 5, 122); pylon(49, 5, 122); pylon(4, 7, 131); pylon(43, 7, 131);
+  r(tx + 11, -119, 32, 1, "#4d3c30"); r(tx + 11, -118, 32, 2, con[1]); for (const q of [22, 26, 31]) r(tx + q, -122, 1, 4, "#e0cdb6");
+  r(tx + 11, -116, 32, 14, "#d9c0a2"); for (let q = 17; q < 40; q += 4) r(tx + q, -116, 1, 14, "#c9ad8e"); for (const q of [11, 13, 39, 41]) r(tx + q, -115, 1, 13, "#4d3c30");
+  r(tx + 11, -102, 32, 3, con[1]); r(tx + 11, -99, 32, 5, "#33261f"); r(tx + 11, -96, 32, 1, "#7d6a78"); r(tx + 11, -94, 32, 1, con[1]);
+  for (let f = 0; f < 11; f++) {
+    const y = -92 + f * 7; r(tx + 11, y - 1, 32, 1, "#5a4536"); r(tx + 11, y, 32, 4, "#f3c985"); r(tx + 11, y + 4, 32, 1, "#6b5342"); r(tx + 11, y + 5, 32, 1, con[1]);
+    let x = 11; for (const w of [2, 5, 5, 5, 5, 5]) { const t = R(); r(tx + x, y, w, 4, t > .86 ? "#5f5060" : t > .5 ? "#ffd987" : "#f6c478"); if (t <= .86) r(tx + x, y, w - 1, 1, "#fff0c4"); x += w; r(tx + x, y, 1, 4, "#4d3c30"); x++; }
+  }
+  r(tx + 11, -15, 32, 15, "#2c2b3a"); for (let q = 11; q < 43; q += 4) r(tx + q, -15, 1, 15, "#57536a"); for (let k = 0; k < 14; k++) r(tx + 12 + R(29), -13 + R(10), 2, 1, pick(["#ffd06b", "#8a86a8", "#e59c5a"])); r(tx + 24, -8, 6, 8, "#ffd06b"); r(tx + 27, -8, 1, 8, "#57536a");
+  for (let k = 0; k < 3; k++) r(tx + 6 - k * 2, -3 + k, 42 + k * 4, 1, k % 2 ? con[2] : con[1]);
+  // pierced steel disc on the plaza
+  o(tx + 45, -6, 6, 6, "#565b66"); o(tx + 44, -7, 5, 4, "#737a87"); for (const [a, e, q] of [[42, -8, 1], [47, -9, 1], [45, -4, 1], [49, -5, 0], [41, -4, 0]]) o(tx + a, e, q, q, "#2b2630");
+
+  // Van Wickle Gates, to scale: a little over one story of the campus center
+  const gx = cx - 82;
+  for (const [x, w] of [[-13, 8], [39, 9]]) { for (let k = 0; k < w; k += 2) r(gx + x + k, -12, 1, 12, iron); r(gx + x, -11, w, 1, iron); r(gx + x, -3, w, 1, iron); }
+  for (const q of [0, 27]) {
+    const side = q ? 7 : -4; bricks(gx + q + side, -16, 4, 16, red); r(gx + q + side - (q ? 0 : 1), -18, 5, 2, stone); r(gx + q + side - (q ? 0 : 1), -4, 5, 4, stone);
+    bricks(gx + q, -25, 7, 25, red); r(gx + q - 1, -5, 9, 5, stone); r(gx + q - 1, -5, 9, 1, "#f7ecd6"); r(gx + q - 1, -1, 9, 1, stoneLo);
+    r(gx + q + 1, -24, 5, 10, stone); r(gx + q + 2, -22, 3, 3, stoneLo); r(gx + q + 3, -21, 1, 1, "#f7ecd6"); r(gx + q + 2, -17, 3, 1, stoneLo); // carved seal
+    r(gx + q - 1, -27, 9, 2, "#f0e2c8"); r(gx + q - 2, -28, 11, 1, stone); r(gx + q - 1, -29, 9, 1, "#4a4146");
+    r(gx + q + 2, -30, 3, 1, stoneLo); r(gx + q + 2, -33, 3, 3, "#a8937a"); r(gx + q + 2, -33, 1, 2, "#d3c0a4"); r(gx + q + 3, -35, 1, 2, "#8d7a63"); // urn
+  }
+  for (let x = 8; x <= 26; x++) { const h = 17 + Math.round(3 * Math.sin((x - 8) / 18 * Math.PI)); r(gx + x, -h, 1, 1, iron); if (x % 2 === 0) r(gx + x, -h, 1, h, iron); }
+  for (const x of [8, 25]) { r(gx + x, -21, 2, 21, iron); r(gx + x, -23, 1, 2, iron); }
+  r(gx + 16, -20, 2, 20, iron); for (const y of [-15, -9, -2]) r(gx + 8, y, 19, 1, iron);
+  for (const d of [-1, 1]) { for (const [q, e] of [[7, -21], [6, -22], [5, -21], [4, -23], [3, -24], [8, -20], [5, -23]]) r(gx + 17 + d * q, e, 1, 1, iron); }
+  o(gx + 17, -25, 2, 3, iron); r(gx + 16, -27, 3, 4, "#fff3dc"); r(gx + 17, -27, 1, 4, "#c8202f"); r(gx + 16, -26, 3, 1, "#c8202f"); r(gx + 17, -30, 1, 2, "#d9a53a");
+
+  // autumn trees
+  const tree = (x, h, [a, hi, lo]) => {
+    for (let j = 0; j < h; j++) r(x - 2 - (j < 4 ? 1 : 0), -j, 4 + (j < 4 ? 2 : 0), 1, j % 5 ? "#54341f" : "#3d2416"); r(x - 2, -h, 1, h, "#7a5233");
+    for (let k = 0; k < 46; k++) { const t = R(6.28), m = Math.sqrt(R()), px = Math.cos(t) * m * 19, py = Math.sin(t) * m * 15; o(x + px, -h - 11 + py, 3 + R(3) | 0, 2 + R(3) | 0, px + py > 9 ? lo : px + py < -7 ? hi : a); }
+    for (let k = 0; k < 60; k++) r(x - 19 + R(38), -h - 24 + R(28), 2, 1, pick([a, hi, lo]));
+  };
+  const fire = ["#cf5f2c", "#ea8542", "#a0401f"], gold = ["#dd962c", "#f7bd45", "#b06c1b"];
+  [[-264, 30, 0], [36, 24, 1], [74, 20, 0], [tx - cx + 72, 28, 1], [tx - cx + 110, 22, 0], [-296, 24, 1], [tx - cx + 158, 27, 0], [-338, 28, 0], [tx - cx + 204, 23, 1], [-380, 22, 1]].forEach(([x, h, k]) => tree(cx + x, h, k ? gold : fire));
+
+  // lamp posts, benches and a brick path out front
+  for (const x of [-268, -176, -24, 22, 92, 214, 300]) { r(cx + x, -27, 1, 27, "#2a1a1c"); r(cx + x - 1, -2, 3, 2, "#2a1a1c"); r(cx + x - 2, -32, 5, 5, "#ffe7a6"); r(cx + x - 1, -33, 3, 1, "#2a1a1c"); for (const [q, a] of [[12, .08], [8, .1], [5, .14]]) o(cx + x, -30, q, q, `rgba(255,214,130,${a})`); }
+  for (const x of [-196, 56, 250]) { r(cx + x, -8, 18, 2, "#8a5a38"); r(cx + x, -5, 18, 2, "#a8713f"); r(cx + x + 2, -3, 1, 3, "#2a1a1c"); r(cx + x + 15, -3, 1, 3, "#2a1a1c"); }
+  for (let k = 0; k < 26; k++) { const x = cx - 276 + k * 8 + R(5); o(x, -2, 4, 3, "#4b5f2e"); o(x - 1, -3, 3, 2, "#6c8238"); r(x - 2 + R(4), -5, 1, 1, "#a9b552"); } // hedge
+
+  // ---- underground ----
+  r(0, 0, W, DEEP, "#7b5033");
+  for (let n = 0; n < W * DEEP / 34; n++) r(R(W), R(DEEP), 1 + R(3), 1 + R(1.6), pick(["#916241", "#916241", "#623d27", "#623d27", "#a87a52"]));
+  for (let n = 0; n < W * DEEP / 2600; n++) { const x = R(W), q = 14 + R(DEEP), s = 2 + R(4) | 0; o(x, q + 1, s + 1, s, "#623d27"); o(x, q, s, s - 1, "#916241"); o(x - 1, q - 1, s >> 1, s >> 2, "#a87a52"); }
+
+  // topsoil: bones and acorns
+  for (let i = 0; i < W / 34; i++) {
+    const x = R(W), y = 60 + R(270);
+    if (R() > .5) { r(x, y, 18, 3, "#eadbbd"); r(x, y + 2, 18, 1, "#b9a184"); for (const q of [-1, 18]) { o(x + q, y - 1, 2, 2, "#eadbbd"); o(x + q, y + 3, 2, 2, "#d8c6a4"); } }
+    else { o(x, y + 4, 4, 5, "#c98a45"); o(x - 1, y + 3, 1, 3, "#e3ac68"); o(x, y - 1, 5, 2, "#4d2d1a"); r(x - 4, y - 2, 8, 1, "#7a5233"); r(x, y - 6, 1, 3, "#4d2d1a"); }
+  }
+  // grass and fallen leaves
+  r(0, 0, W, 7, "#5d8534"); for (let x = 0; x < W; x++) { r(x, 6, 1, 1 + R(7), pick(["#5d8534", "#4b6f2a"])); r(x, -R(4), 1, 5, pick(["#8fb548", "#76a03c", "#a9c95c"])); }
+  for (let i = 0; i < W / 7; i++) r(R(W), 1 + R(4), 2, 1, pick(["#e57c3a", "#f4b528", "#c9572c"]));
+
+}
+
+// ---- what's outside: one view of Providence, in layers, seen through every window and around the building.
+// The horizon stays at Bruno's eye level; nearer roofs and trees rise past it as you go down.
+let view = [], clouds = [], campus;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const DUSK = ["#2f2b54", "#43335f", "#5c3d69", "#7c4a72", "#a05a74", "#c46d6e", "#e2896a", "#f4ac6e", "#fbcb85", "#fde2a6"];
+
+// a dithered dusk gradient that ends at the horizon, with a low sun melting into it
+function paintSky(g, w, top, horizon, sunX) {
+  const im = g.createImageData(w, horizon - top), cols = DUSK.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+  for (let y = 0; y < im.height; y++) for (let x = 0; x < w; x++) {
+    const up = im.height - y, d = Math.hypot(x - sunX, (up - 16) * 1.25), warm = Math.max(0, 1 - d / 150) * 2.1;
+    const t = Math.max(0, Math.min(8.99, (1 - Math.min(1, up / 300)) * 8.2 + warm)), i = (t | 0) + (t % 1 > (BAYER[y % 4 * 4 + x % 4] + .5) / 16 ? 1 : 0);
+    im.data.set([...cols[Math.min(9, i)], 255], (y * w + x) * 4);
+  }
+  g.putImageData(im, 0, top);
+  oval(g, sunX, horizon - 16, 21, 21, "#fdd08a"); oval(g, sunX, horizon - 16, 18, 18, "#fee6ae"); oval(g, sunX - 2, horizon - 18, 13, 13, "#fff6d8");
+}
+// long clouds, lit from below by the sun
+function makeCloud(R) {
+  const w = 70 + R(90) | 0, c = mk(w + 24, 34), g = c.getContext("2d"), n = w / 9 | 0, puffs = [];
+  for (let k = 0; k < n; k++) { const m = Math.sin((k + .5) / n * Math.PI); puffs.push([12 + k * 9 + R(5), 20 - m * R(7), 7 + R(6) | 0, 2 + m * (3 + R(4)) | 0]); }
+  for (const [x, y, a, b] of puffs) oval(g, x, y, a, b, "#8d5a78");
+  for (const [x, y, a, b] of puffs) oval(g, x, y + 1.5, a - 1, Math.max(1, b - 1), "#c07a80");
+  for (const [x, y, a, b] of puffs) oval(g, x + 1, y + b * .6 + 1, a - 2, Math.max(1, b * .5 | 0), "#f0a883");
+  for (const [x, y, a, b] of puffs) if (R() > .3) { g.fillStyle = "#ffdca6"; g.fillRect(x - a * .5 | 0, y + b + 1 | 0, a, 1); }
+  return c;
+}
+// a round autumn tree: dark base, body, sunlit clumps
+function leafy(e, dot, x, y, z, [lo, mid, hi, top], R) {
+  for (let k = 0; k < 5; k++) e(x + (k - 2) * z * .36, y + Math.abs(k - 2) * z * .16, z * .5, z * .46, lo);
+  for (let k = 0; k < 5; k++) e(x + (k - 2) * z * .34 - 1, y - z * .12 + Math.abs(k - 2) * z * .16, z * .42, z * .36, mid);
+  for (let k = 0; k < 4; k++) e(x - z * .5 + R(z * .9), y - z * .4 + R(z * .4), z * .2, z * .15, hi);
+  for (let k = 0; k < z * 1.3; k++) dot(x - z * .85 + R(z * 1.6), y - z * .5 + R(z * .9), 1 + R(2), 1, [lo, hi, top][R(3) | 0]);
+}
+
+function paintView() {
+  let seed = 401;
+  const R = (n = 1) => (seed = (seed * 16807) % 2147483647) / 2147483647 * n, pick = a => a[R(a.length) | 0];
+  const layer = h => { const c = mk(W, h), g = c.getContext("2d"); return [c, (x, y, w, q, k) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(q)); }, (x, y, rx, ry, k) => oval(g, x, y, Math.max(1, rx | 0), Math.max(1, ry | 0), k), g]; };
+  const hy = H * (wide() ? .78 : .74) - 70 | 0, sun = W * .84 | 0; // level with the windows on Bruno's floor
+  const [sky, s, , sg] = layer(H + 8); paintSky(sg, W, 0, hy, sun); s(0, hy, W, H, "#fde2a6");
+  for (let k = 0; k < W / 6; k++) { const y = R(hy * .5); s(R(W), y, 1, 1, pick(["#fff0d8", "#d9b9c8", "#a98fb0"])); }
+  clouds = [...Array(Math.ceil(W / 75))].map((_, k) => [makeCloud(R), R(W + 200), 12 + R(Math.max(30, hy - 70)), 1.2 + R(2.4)]);
+
+  // far hills, the river and downtown
+  const [far, f, fo] = layer(96), base = 60;
+  for (let x = 0; x < W; x++) { f(x, base - 12 - Math.sin(x / 70) * 4 - Math.sin(x / 23) * 1.5, 1, 60, "#d08f86"); f(x, base - 7 - Math.sin(x / 41 + 2) * 3, 1, 60, "#b97a80"); }
+  const tower = (x, w, h, wall, shade, lit = .35, crown) => {
+    f(x, base - h, w, h + 40, wall); f(x + w - Math.ceil(w * .28), base - h, Math.ceil(w * .28), h + 40, shade); f(x, base - h, w, 1, "#f3c6a2");
+    for (let y = base - h + 3; y < base; y += 3) for (let q = x + 2; q < x + w - 2; q += 2) if (R() < lit) f(q, y, 1, 1, pick(["#ffd98a", "#ffe9b4", "#f7b96c"]));
+    if (crown) crown();
+  };
+  for (let x = -4; x < W;) { const w = 7 + R(11) | 0; tower(x, w, 4 + R(11) | 0, pick(["#a56c76", "#b0757a", "#955f70"]), "#85546a", .18); x += w + R(3); }
+  const tx = W * .16 | 0;
+  tower(tx - 30, 13, 19, "#a8707a", "#865468", .3); tower(tx - 14, 10, 27, "#b57c7e", "#915e6e", .3);
+  tower(tx, 19, 33, "#80536a", "#664058", .4, () => { f(tx + 3, base - 39, 13, 6, "#80536a"); f(tx + 12, base - 39, 4, 6, "#664058"); f(tx + 5, base - 45, 9, 6, "#8b5d70"); f(tx + 7, base - 50, 5, 5, "#9b6a78"); f(tx + 8, base - 54, 3, 4, "#ffe08f"); f(tx + 9, base - 57, 1, 3, "#664058"); fo(tx + 9, base - 52, 4, 4, "rgba(255,224,143,.25)"); }); // the stepped tower with its lantern
+  tower(tx + 24, 24, 42, "#e3b19c", "#c08a88", 0, () => { for (let k = 0; k < 18; k++) f(tx + 25, base - 39 + k * 2.3, 16, 1, "#c9958e"); for (let k = 0; k < 9; k++) f(tx + 26 + R(14), base - 37 + (R(17) | 0) * 2.3, 2, 1, "#ffe9b4"); });
+  tower(tx + 52, 13, 26, "#c08a86", "#9b6674", .35); tower(tx + 68, 17, 18, "#a56c76", "#85546a", .3); tower(tx + 88, 10, 23, "#b57c7e", "#915e6e", .3);
+  const dome = W * .5 | 0; f(dome, base - 10, 26, 30, "#f0d2ba"); fo(dome + 13, base - 13, 8, 7, "#fbe6d0"); f(dome + 12, base - 24, 2, 5, "#fbe6d0"); fo(dome - 1, base - 11, 2, 2, "#fbe6d0"); fo(dome + 27, base - 11, 2, 2, "#fbe6d0"); // the white marble dome
+  const sx = W * .68 | 0; f(sx, base - 14, 9, 24, "#f6dfc8"); f(sx + 6, base - 14, 3, 24, "#d9b4a4"); f(sx + 2, base - 22, 5, 8, "#f6dfc8"); f(sx + 3, base - 28, 3, 6, "#f6dfc8"); f(sx + 4, base - 40, 1, 12, "#fff0dc"); f(sx + 3, base - 19, 2, 3, "#a56c76"); // white steeple
+  for (let x = 0; x < W; x += 5) fo(x + R(4), base + 4 + R(3), 3 + R(3), 2 + R(2), pick(["#8d5d5c", "#a0665a", "#7c5260", "#b27a5c"]));
+
+  // streets of College Hill: gabled houses, brick blocks and trees in turning leaf
+  const hillside = (h, z, leaves, walls, slates, glow) => {
+    const [c, q, e] = layer(h);
+    for (let x = 0; x < W; x++) q(x, z * 1.5 + Math.sin(x / (z * 2.1)) * z * .16, 1, h, leaves[0][0]);
+    const house = (x, y) => {
+      const w = z * (1.3 + R(.9)) | 0, t = z * (.75 + R(.3)) | 0, rise = z * .55 | 0, [wall, shade] = pick(walls), [slate, ridge] = pick(slates);
+      q(x, y - t, w, t + z * .5, wall); q(x + w * .72, y - t, w * .28, t + z * .5, shade);
+      for (let a = 0; a < rise; a++) { const inset = (rise - a) * .75; q(x - 2 + inset, y - t - rise + a, w + 4 - inset * 2, 1, a ? a % 3 ? slate : ridge : "#f0b48c"); }
+      q(x - 2, y - t, w + 4, 1, "#e9c3a4");
+      const chim = x + w * (.2 + R(.5)); q(chim, y - t - rise - z * .14, z * .13, z * .4, shade); q(chim - 1, y - t - rise - z * .17, z * .13 + 2, Math.max(1, z * .05), "#e9c3a4");
+      const pane = Math.max(1, z * .13 | 0), gap = Math.max(3, z * .3 | 0);
+      for (let b = y - t + gap * .5; b < y - pane; b += gap * 1.15) for (let a = x + gap * .45; a < x + w - pane - 1; a += gap) { const lit = R() < glow; if (z > 24) q(a - 1, b - 1, pane + 2, pane * 1.5 + 2, "#e9c3a4"); q(a, b, pane, pane * 1.5, lit ? "#ffd98a" : "#5a3f58"); if (lit && z > 24) q(a, b, pane, 1, "#fff0bf"); }
+    };
+    for (let row = 0; z * 1.5 * (row + 1) < h; row++) {
+      const y = z * 1.6 + row * z * 1.45;
+      for (let x = -R(z * 2); x < W; x += z * (1.9 + R(1.7))) {
+        if (R() > .34) house(x, y);
+        leafy(e, q, x + z * (1.7 + R(.8)), y - z * .05, z * (.42 + R(.3)), pick(leaves), R);
+        if (R() > .55) leafy(e, q, x + z * R(1.4), y + z * .25, z * (.3 + R(.2)), pick(leaves), R);
+      }
+      for (let x = R(40); x < W; x += 50 + R(60)) { q(x, y - z * .1, 1, z * .5, "#4d3848"); q(x - 1, y - z * .16, 3, 2, "#ffeeb8"); e(x, y - z * .12, 4, 4, "rgba(255,226,150,.22)"); } // street lamps
+    }
+    return c;
+  };
+  const hill = hillside(270, 19, [["#7f4f52", "#9c6052", "#bd7a56", "#dca064"], ["#86564a", "#b06c48", "#d08f50", "#f0bc70"], ["#56605a", "#6f7c5e", "#8f9a66", "#b9bb78"]], [["#bf7563", "#98566a"], ["#ecc9a6", "#c39a94"], ["#a55a5a", "#82425a"], ["#c8b7c4", "#9c8aa6"]], [["#5a6486", "#7480a2"], ["#944a54", "#ad5f62"], ["#4f6f82", "#6b8d9c"]], .5);
+  const near = hillside(640, 36, [["#5f3540", "#8a4636", "#b5622f", "#dd8c3a"], ["#6a3c34", "#a35a2c", "#cf8630", "#f2b748"], ["#33463f", "#4a6644", "#6c8a4a", "#9db35c"], ["#642f38", "#943a34", "#bf5536", "#e07a48"]], [["#a84a3e", "#7f3440"], ["#c9755a", "#9b4e50"], ["#f0d3ac", "#c29d92"], ["#8fa3b4", "#6c7c96"]], [["#42507a", "#5a6a98"], ["#84363f", "#a04a4c"], ["#3c6274", "#558092"]], .55);
+  // [image, its top against the horizon at street level, and from the roof]
+  view = [[far, -60, -56], [hill, -36, 2], [near, -66, 56]]; view.horizon = hy; view.sky = sky; view.sun = sun;
+
+  // the campus itself stands on the ground outside, without its painted sky or the SciLi's own outline
+  campus = mk(W, 150); const cg = campus.getContext("2d"); cg.drawImage(world, 0, -(SKY - 130));
+  const im = cg.getImageData(0, 0, W, 130), px = im.data;
+  for (let y = 0; y < 130; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (y < 50 || Math.abs(x - W / 2 - 143) < 62 || px[k] === bare[k] && px[k + 1] === bare[k + 1] && px[k + 2] === bare[k + 2]) px[k + 3] = 0; }
+  cg.putImageData(im, 0, 0);
+}
+function drawView(c, now) {
+  const high = Math.max(0, Math.min(1, (FH * 14 - c - H * .6) / (FH * 14))), hy = view.horizon;
+  b.drawImage(view.sky, 0, 0);
+  for (const [img, x, y, v] of clouds) b.drawImage(img, Math.round((x + now / 1000 * v) % (W + 220)) - 180, y);
+  for (let i = 0; i < 6; i++) { // birds heading home
+    const x = (now / 45 + i * 13 + (i % 2) * 5) % (W + 260) - 60 | 0, y = hy - 88 - (i % 3) * 5 - i + Math.sin(now / 900 + i) * 4 | 0, flap = (now / 170 + i | 0) % 2;
+    b.fillStyle = "#4a3150"; b.fillRect(x, y, 2, 1); b.fillRect(x - 2, y - 1 + flap, 2, 1); b.fillRect(x + 2, y - 1 + flap, 2, 1);
+  }
+  for (const [img, low, top] of view) b.drawImage(img, 0, Math.round(hy + low + (top - low) * high));
+  b.globalCompositeOperation = "lighter"; for (const rad of [150, 105, 66]) oval(b, view.sun, hy - 14, rad, rad * .62 | 0, "rgba(255,170,90,.045)"); b.globalCompositeOperation = "source-over"; // sun haze
+  b.drawImage(campus, 0, FH * 14 - 130 - c);
+}
+
+const halfWidth = () => W / 2 < 235 ? (W / 2 | 0) + 12 : 205;
+const liftX = () => W / 2 | 0; // the elevator runs up the middle, doors facing us
+
+// The SciLi cut open, roof to basement. What's on each floor follows the library's building directory,
+// updated with a student video tour. Windows are left clear so the view shows through.
+function paintTower() {
+  tower = mk(W, TOP + FLOOR + UNDER); blinkers = [];
+  const g = tower.getContext("2d");
+  let seed = 1971;
+  const R = (n = 1) => (seed = (seed * 16807) % 2147483647) / 2147483647 * n;
+  const pick = a => a[R(a.length) | 0];
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y + TOP), Math.round(w), Math.round(h)); };
+  const o = (x, y, rx, ry, c) => oval(g, x, y + TOP, rx, ry, c);
+  const cx = W / 2 | 0, ground = FH * 14, half = halfWidth(), x0 = cx - half, x1 = cx + half, ex = liftX();
+  const ink = "#2a1c18", wood = "#a8713f", woodHi = "#c8925a", woodLo = "#74482a", metal = "#8b8f98", metalLo = "#5c606b", paper = "#fbf1da";
+  g.drawImage(world, 0, SKY + 4, W, UNDER + FH, 0, ground + TOP + 4, W, UNDER + FH);
+
+  // ---- furniture: each piece is [width, draw(x, floor)] ----
+  const coats = ["#b3303a", "#4f8577", "#e0a22c", "#3f5f86", "#744a78", "#c97530", "#e8dcc0"], skins = ["#f0c49a", "#c98d5e", "#8a5636", "#e2ab7d", "#5f3a26"], hairs = ["#2b1a14", "#5a3420", "#a8662f", "#1c1a22", "#d9a54e"];
+  const person = (x, y, sit) => { // students, mostly unbothered
+    const c = pick(coats), sk = pick(skins), h = pick(hairs), b0 = y - (sit ? 14 : 22), jean = pick(["#34405c", "#2c2b3a", "#5b4a3e"]);
+    if (sit) { r(x - 4, b0, 13, 5, jean); r(x + 6, b0, 4, 14, jean); r(x + 6, y - 2, 7, 2, ink); } else { r(x - 5, b0, 4, 22, jean); r(x + 1, b0, 4, 22, jean); r(x - 5, y - 2, 6, 2, ink); r(x + 1, y - 2, 6, 2, ink); }
+    r(x - 6, b0 - 18, 12, 19, c); r(x - 6, b0 - 18, 2, 19, "rgba(255,255,255,.18)"); r(x + 4, b0 - 18, 2, 19, "rgba(0,0,0,.2)"); r(x - 2, b0 - 14, 3, 12, "rgba(0,0,0,.18)"); r(x + (sit ? 4 : 5), b0 - 13, sit ? 8 : 3, 3, sit ? c : c); r(x + (sit ? 12 : 5), b0 - 13 + (sit ? 0 : 10), 3, 3, sk); if (!sit) r(x + 5, b0 - 13, 3, 11, c);
+    o(x, b0 - 24, 5, 6, sk); o(x - 1, b0 - 28, 5, 3, h); r(x - 6, b0 - 28, 3, 7 + R(7), h); r(x + 2, b0 - 25, 1, 2, ink);
+  };
+  const chair = (x, y, c = "#b3303a") => { r(x, y - 30, 3, 18, c); r(x, y - 15, 13, 3, c); r(x + 1, y - 12, 1, 12, metalLo); r(x + 11, y - 12, 1, 12, metalLo); };
+  const table = (x, y, w) => { r(x, y - 25, w, 3, woodHi); r(x, y - 22, w, 1, woodLo); r(x + 3, y - 21, 2, 21, woodLo); r(x + w - 5, y - 21, 2, 21, woodLo); };
+  const screen = (x, y, c) => { r(x, y - 43, 20, 15, ink); r(x + 1, y - 42, 18, 12, c || pick(["#7fc4d6", "#f3d28a", "#9fd0a4"])); for (let k = 0; k < 4; k++) r(x + 3, y - 40 + k * 3, 5 + R(10), 1, "rgba(30,30,50,.55)"); r(x + 8, y - 28, 4, 2, metal); r(x + 5, y - 26, 10, 1, metal); };
+  const computer = [52, (x, y) => { chair(x + 2, y, pick(["#4f8577", "#c97530", "#3f5f86"])); if (R() > .5) person(x + 9, y, true); table(x + 18, y, 34); screen(x + 27, y); }];
+  const plant = [18, (x, y) => { r(x + 4, y - 12, 10, 12, "#c97a4a"); r(x + 3, y - 14, 12, 3, "#e0945f"); for (let k = 0; k < 9; k++) o(x + 9 + Math.cos(k) * 7, y - 25 + Math.sin(k * 2.3) * 9, 3, 4, pick(["#4b7a3c", "#6a9a4c", "#39612f"])); }];
+  const rack = [28, (x, y) => { r(x, y - 78, 28, 78, "#26262f"); r(x, y - 78, 1, 78, metal); for (let k = 0; k < 9; k++) { r(x + 3, y - 74 + k * 8, 22, 6, "#3d3e4a"); for (let q = 0; q < 4; q++) r(x + 14 + q * 2, y - 72 + k * 8, 1, 2, "#14141a"); blinkers.push([x + 5, y - 72 + k * 8, pick(["#7dff9a", "#ffcf5c", "#6fd3ff"]), R(6)]); } }];
+  const wallMap = [64, (x, y) => { r(x, y - 92, 64, 44, woodLo); r(x + 2, y - 90, 60, 40, "#a9cfd0"); for (const [a, e, w, h] of [[12, 12, 9, 7], [17, 25, 5, 8], [33, 10, 7, 5], [35, 21, 6, 9], [47, 11, 10, 7], [53, 28, 5, 3]]) { o(x + a, y - 90 + e, w, h * .7 | 0, "#b9a062"); o(x + a - 1, y - 91 + e, w * .7 | 0, h * .4 | 0, "#d1bb7c"); } for (let k = 10; k < 60; k += 12) r(x + k, y - 90, 1, 40, "rgba(60,90,110,.25)"); mapDrawers[1](x + 8, y); }];
+  const mapDrawers = [48, (x, y) => { r(x, y - 34, 48, 34, wood); for (let k = 0; k < 6; k++) { r(x + 2, y - 32 + k * 5, 44, 4, woodHi); r(x + 20, y - 30 + k * 5, 8, 1, ink); } r(x, y - 35, 48, 2, woodHi); }];
+  const globe = [22, (x, y) => { r(x + 10, y - 20, 2, 18, woodLo); r(x + 5, y - 3, 12, 3, woodLo); o(x + 11, y - 29, 10, 10, "#5c9fb0"); o(x + 8, y - 32, 4, 3, "#b9a062"); o(x + 14, y - 26, 4, 4, "#b9a062"); o(x + 7, y - 34, 2, 1, "#bfe3e6"); for (let a = -1.4; a < 1.6; a += .07) r(x + 11 + Math.cos(a) * 12, y - 29 + Math.sin(a) * 12, 1, 1, "#e0b25c"); }];
+  const board = kind => [70, (x, y) => {
+    r(x, y - 88, 70, 46, metal); r(x + 2, y - 86, 66, 42, kind === "chalk" ? "#33584a" : "#f6f2e8");
+    if (kind === "bars") { [10, 18, 14, 26, 31].forEach((h, k) => r(x + 10 + k * 9, y - 48 - h, 6, h, ["#b3303a", "#e0a22c", "#4f8577", "#3f5f86", "#744a78"][k])); r(x + 7, y - 48, 52, 1, ink); }
+    if (kind === "dots") { for (let k = 0; k < 40; k++) { const q = R(54); r(x + 8 + q, y - 50 - q * .5 - R(9), 2, 2, pick(["#3f5f86", "#c8202f"])); } r(x + 7, y - 48, 56, 1, ink); r(x + 7, y - 84, 1, 36, ink); }
+    if (kind === "slide") { r(x + 8, y - 80, 34, 3, "#b3303a"); for (let k = 0; k < 4; k++) r(x + 8, y - 72 + k * 6, 24 + R(24), 2, "#8b8f98"); }
+    if (kind === "chalk") for (let k = 0; k < 5; k++) r(x + 8, y - 80 + k * 7, 20 + R(34), 1, "#dfe9dc");
+    r(x + 4, y - 43, 62, 2, metalLo); r(x + 12, y - 42, 2, 42, metalLo); r(x + 56, y - 42, 2, 42, metalLo); }];
+  const robot = [34, (x, y) => { r(x + 8, y - 12, 18, 8, metalLo); for (const q of [10, 17, 24]) o(x + q, y - 4, 4, 4, ink); r(x + 9, y - 34, 16, 22, "#e6e2d8"); r(x + 9, y - 34, 3, 22, "#fff"); r(x + 22, y - 34, 3, 22, "#b4afa3"); r(x + 13, y - 28, 8, 6, "#3f5f86"); r(x + 15, y - 39, 4, 5, metal); r(x + 7, y - 53, 20, 14, "#e6e2d8"); r(x + 9, y - 50, 16, 8, "#1d2430"); blinkers.push([x + 12, y - 47, "#6fd3ff", 0], [x + 13, y - 47, "#6fd3ff", 0], [x + 20, y - 47, "#6fd3ff", 0], [x + 21, y - 47, "#6fd3ff", 0]); r(x + 16, y - 58, 1, 5, metal); o(x + 16, y - 59, 1, 1, "#c8202f"); r(x + 25, y - 32, 8, 3, metal); r(x + 31, y - 36, 3, 5, metalLo); r(x + 2, y - 32, 7, 3, metal); r(x + 1, y - 30, 3, 8, metalLo); }];
+  const arm = [52, (x, y) => { table(x, y, 52); r(x + 8, y - 31, 14, 6, metalLo); r(x + 13, y - 50, 4, 20, "#e08a2c"); for (let k = 0; k < 18; k++) r(x + 14 + k, y - 52 + k * .4, 4, 4, "#f0a23c"); o(x + 15, y - 50, 3, 3, ink); r(x + 32, y - 44, 2, 7, metal); r(x + 29, y - 38, 2, 5, metal); r(x + 35, y - 38, 2, 5, metal); r(x + 30, y - 32, 6, 6, "#b3303a"); r(x + 42, y - 31, 6, 5, "#3f5f86"); }];
+  const seminar = [92, (x, y) => { for (const q of [4, 34, 64]) { chair(x + q, y, "#4f8577"); if (R() > .6) person(x + q + 7, y, true); } r(x, y - 25, 92, 4, woodHi); r(x, y - 21, 92, 1, woodLo); r(x + 10, y - 20, 3, 20, woodLo); r(x + 79, y - 20, 3, 20, woodLo); for (const q of [20, 46, 72]) r(x + q, y - 27, 9, 2, paper); }];
+  const carrel = [46, (x, y) => { chair(x + 2, y, "#744a78"); if (R() > .3) person(x + 9, y, true); r(x + 18, y - 48, 28, 48, wood); r(x + 18, y - 48, 2, 48, woodHi); r(x + 20, y - 46, 24, 19, woodLo); r(x + 16, y - 26, 30, 3, woodHi); r(x + 34, y - 40, 2, 14, "#e0b25c"); r(x + 29, y - 42, 12, 4, "#4f8577"); o(x + 35, y - 35, 6, 3, "rgba(255,226,140,.6)"); r(x + 22, y - 29, 9, 3, paper); }];
+  const cafe = [104, (x, y) => { r(x, y - 92, 104, 22, ink); write("CAFE", x + 8, y - 88, "#f4b528", 3); for (let k = 0; k < 4; k++) r(x + 62, y - 88 + k * 4, 18 + R(18), 1, paper); person(x + 70, y, false); r(x, y - 32, 104, 32, wood); for (let k = 0; k < 104; k += 8) r(x + k, y - 30, 1, 30, woodLo); r(x - 2, y - 35, 108, 4, "#e6d6ba"); r(x + 8, y - 52, 22, 17, "#cfe3e3"); r(x + 8, y - 44, 22, 1, metal); for (const [q, e] of [[11, -38], [18, -38], [25, -38], [12, -46], [20, -46]]) { o(x + q, y + e, 2, 2, "#e88aa5"); r(x + q, y + e, 1, 1, "#8a4a2a"); } r(x + 38, y - 50, 18, 15, metal); r(x + 40, y - 48, 14, 4, "#c8202f"); r(x + 45, y - 41, 3, 6, paper); blinkers.push([x + 52, y - 44, "#7dff9a", 1]); }];
+  const booth = [60, (x, y) => { const c = pick(["#d8582f", "#e0a22c", "#4f8577"]); for (const q of [0, 46]) { r(x + q, y - 44, 14, 44, c); r(x + q, y - 44, 14, 2, "rgba(255,255,255,.3)"); r(x + q + (q ? -8 : 10), y - 18, 12, 18, c); } r(x + 18, y - 28, 24, 3, paper); r(x + 29, y - 25, 2, 25, metalLo); if (R() > .3) person(x + 14, y, true); r(x + 28, y - 34, 10, 6, ink); }];
+  const glassRoom = [76, (x, y) => { r(x, y - 92, 76, 92, "rgba(160,210,215,.22)"); for (const q of [0, 37, 74]) r(x + q, y - 92, 2, 92, metal); r(x, y - 92, 76, 2, metal); for (let k = 0; k < 24; k++) { r(x + 8 + k, y - 40 - k, 2, 1, "rgba(255,255,255,.3)"); } table(x + 18, y, 40); person(x + 14, y, true); person(x + 66, y, false); }];
+  const rhodeIsland = [60, (x, y) => { r(x, y - 94, 48, 52, woodLo); r(x + 2, y - 92, 44, 48, "#a9cfd0"); for (let k = 0; k < 40; k++) { const w = 22 + Math.sin(k / 6) * 3 - (k > 28 ? (k - 28) * .9 : 0); r(x + 9, y - 88 + k, w, 1, "#e0c177"); if (k > 14) r(x + 23 + Math.sin(k / 3) * 2, y - 88 + k, 5, 1, "#a9cfd0"); } r(x + 27, y - 77, 2, 2, "#c8202f"); table(x + 4, y, 44); person(x + 54, y, false); }];
+  const donuts = [86, (x, y) => { table(x, y, 86); r(x + 2, y - 30, 82, 5, "#f7c6d2"); for (let j = 0; j < 4; j++) for (let k = 0; k < 7 - j; k++) g.drawImage(DONUT, x + 5 + j * 5.5 + k * 11 | 0, y - 40 - j * 8 + TOP); }];
+  const font = { A: "757755", C: "744447", E: "746447", F: "746444", H: "557555", I: "722227", L: "444447", O: "755557", U: "555557", S: "747117", };
+  function write(t, x, y, c, z) { [...t].forEach((ch, n) => [...font[ch]].forEach((v, j) => { for (let i = 0; i < 3; i++) if (v >> (2 - i) & 1) r(x + (n * 4 + i) * z, y + j * z, Math.ceil(z), Math.ceil(z), c); })); }
+  const hush = [40, (x, y) => { r(x, y - 80, 36, 20, paper); r(x, y - 80, 36, 2, "#b3303a"); write("SHH", x + 7, y - 75, ink, 2); lampPost(x + 16, y); }];
+  const lampPost = (x, y) => { r(x, y - 50, 2, 50, "#e0b25c"); r(x - 5, y - 2, 12, 2, "#b5812f"); r(x - 7, y - 58, 16, 9, "#f7dfa0"); };
+
+  const whiteTable = (c, stool) => [58, (x, y) => { const seat = q => { r(x + q, y - 28, 12, 10, c); r(x + q, y - 28, 12, 1, "rgba(255,255,255,.35)"); r(x + q, y - 16, 13, 2, c); r(x + q + 5, y - 14, 2, 12, metal); r(x + q + 1, y - 2, 10, 1, metal); }; seat(0); seat(45); if (R() > .25) person(x + 8, y, true); r(x + 14, y - 26, 30, 3, "#f4f0e6"); r(x + 14, y - 23, 30, 1, "#b9b2a4"); r(x + 28, y - 22, 2, 20, metal); r(x + 22, y - 2, 14, 2, metal); r(x + 24, y - 31, 11, 5, "#5b6070"); r(x + 25, y - 30, 9, 3, "#a9d6e0"); if (stool && R() > .4) person(x + 54, y, false); }];
+  // 6: Center for Language Studies
+  const yellowWall = [104, (x, y) => { r(x, y - 106, 104, 106, "#f0b81e"); r(x, y - 106, 2, 106, "#ffd95a"); const l = (a, e, w, h) => { r(x + a, y - 98 + e, w, 1, "#fff3c4"); r(x + a, y - 98 + e + h, w, 1, "#fff3c4"); r(x + a, y - 98 + e, 1, h, "#fff3c4"); r(x + a + w, y - 98 + e, 1, h + 1, "#fff3c4"); }; l(10, 6, 24, 10); l(38, 4, 28, 12); l(18, 20, 14, 26); l(32, 20, 10, 12); l(32, 34, 10, 12); l(48, 22, 20, 18); l(12, 50, 16, 8); l(34, 50, 30, 8); r(x + 51, y - 70, 14, 9, paper); r(x + 14, y - 74, 10, 7, paper);
+    r(x + 76, y - 100, 22, 84, "#262a4d"); r(x + 76, y - 100, 22, 2, "#f0b81e"); r(x + 83, y - 92, 8, 10, paper); r(x + 86, y - 92, 2, 10, "#b3303a"); r(x + 83, y - 88, 8, 2, "#b3303a"); write("CLS", x + 78, y - 72, "#8f93c4", 1.6); r(x + 74, y - 16, 26, 2, metal);
+    for (let j = 0; j < 22; j++) { const w = Math.round(25 * Math.sqrt(1 - ((j - 11) / 12.5) ** 2)); r(x + 36 - w, y - 22 + j, w * 2, 1, j < 5 ? "#4b86e0" : j < 16 ? "#2a62c4" : "#1d4796"); } person(x + 28, y - 8, true); person(x + 46, y - 8, true); }];
+  // 5: U-FLi Center
+  const orangeWall = [86, (x, y) => { r(x, y - 106, 86, 106, "#e8762a"); r(x, y - 106, 2, 106, "#ff9a4e"); for (const [a, e, c] of [[8, 84, "#fff3dc"], [22, 90, "#ffd95a"], [36, 82, "#fff3dc"], [50, 92, "#a9d6e0"], [64, 84, "#ffd95a"], [14, 70, "#a9d6e0"], [44, 68, "#fff3dc"], [60, 70, "#ffd1e0"]]) { r(x + a, y - e, 10, 10, c); r(x + a + 2, y - e + 3, 6, 1, "#8a5a3a"); r(x + a + 2, y - e + 6, 4, 1, "#8a5a3a"); } whiteTable("#e2502e")[1](x + 14, y); }];
+  const easel = [34, (x, y) => { for (let k = 0; k < 64; k++) { r(x + 16 - k * .22, y - 64 + k, 1, 1, ink); r(x + 17 + k * .22, y - 64 + k, 1, 1, ink); } r(x + 3, y - 62, 28, 36, paper); r(x + 3, y - 62, 28, 4, "#4f8577"); for (let k = 0; k < 5; k++) r(x + 7, y - 53 + k * 5, 10 + R(10), 2, pick(["#e2502e", "#744a78", "#3f5f86"])); }];
+  // 3: Sheridan Center
+  const cork = [52, (x, y) => { for (const q of [0, 26]) { r(x + q, y - 78, 20, 76, "#f2ede2"); r(x + q + 2, y - 74, 16, 44, "#c9995a"); for (let k = 0; k < 30; k++) r(x + q + 2 + R(15), y - 74 + R(43), 1, 1, pick(["#b5854a", "#dcb27a"])); r(x + q + 7, y - 62, 6, 8, paper); r(x + q + 18, y - 78, 2, 76, "#c9c1b2"); } }];
+  const redTable = [84, (x, y) => { for (const q of [2, 32, 66]) { r(x + q, y - 33, 13, 12, "#d8303a"); r(x + q, y - 33, 13, 1, "#ff7a72"); r(x + q, y - 17, 14, 3, "#d8303a"); r(x + q - 1, y - 33, 1, 33, "#c3c6cc"); r(x + q + 13, y - 17, 1, 17, "#c3c6cc"); } person(x + 10, y, true); if (R() > .4) person(x + 40, y, true); r(x + 14, y - 27, 56, 3, "#2f2b36"); r(x + 18, y - 24, 2, 24, metalLo); r(x + 64, y - 24, 2, 24, metalLo); r(x + 36, y - 31, 12, 4, "#f4f0e6"); r(x + 38, y - 33, 8, 2, "#e8762a"); }];
+  const tv = [66, (x, y) => { r(x, y - 90, 62, 38, "#f2ede2"); r(x + 18, y - 88, 42, 26, "#17161d"); r(x + 20, y - 86, 12, 1, "rgba(255,255,255,.25)"); r(x + 3, y - 86, 12, 14, paper); r(x + 5, y - 83, 8, 1, "#744a78"); for (let k = 0; k < 4; k++) r(x + k * 15, y - 28, 14, 28, k % 2 ? "#d9a85c" : "#c9954a"); r(x, y - 30, 62, 3, "#2f2b36"); r(x + 6, y - 38, 14, 8, "#b08a5c"); person(x + 50, y, false); }];
+  // 2: the Mez
+  const cubby = [66, (x, y) => { for (const q of [4, 48]) { r(x + q, y - 32, 12, 14, "#2f2b36"); r(x + q + 1, y - 16, 12, 3, "#2f2b36"); r(x + q + 6, y - 13, 2, 11, metal); r(x + q + 1, y - 2, 11, 2, ink); } person(x + 11, y, true); r(x + 16, y - 44, 34, 44, "#f4f0e6"); r(x + 16, y - 46, 34, 3, "#d0a468"); r(x + 16, y - 44, 2, 44, "#fff"); r(x + 46, y - 44, 4, 44, "#cfc8ba"); r(x + 22, y - 26, 22, 1, "#cfc8ba"); }];
+  const redLounge = [40, (x, y) => { r(x + 3, y - 30, 34, 14, "#b8262f"); r(x + 3, y - 30, 34, 2, "#e8525a"); r(x, y - 22, 6, 18, "#8f1c26"); r(x + 34, y - 22, 6, 18, "#8f1c26"); r(x + 4, y - 16, 32, 10, "#d8303a"); for (const q of [4, 34]) r(x + q, y - 4, 2, 4, metal); if (R() > .5) person(x + 18, y, true); }];
+  const block = [58, (x, y) => { r(x, y - 22, 58, 22, "#f4f0e6"); r(x, y - 22, 58, 2, "#fff"); r(x + 44, y - 20, 14, 20, "#cfc8ba"); person(x + 14, y - 14, true); person(x + 34, y - 14, true); }];
+  // 1: front desk and lobby
+  const frontDesk = [84, (x, y) => { person(x + 22, y, false); r(x + 6, y - 92, 20, 14, paper); for (let k = 0; k < 6; k++) r(x + 8 + k % 3 * 6, y - 90 + (k / 3 | 0) * 6, 5, 4, pick(["#e8762a", "#4f8577", "#c22f78"])); r(x, y - 36, 56, 36, "#4a2320"); r(x, y - 36, 56, 3, "#6d3a32"); r(x + 18, y - 33, 1, 33, "#33160f"); r(x + 37, y - 33, 1, 33, "#33160f"); r(x + 40, y - 40, 8, 4, "#4f8577"); for (const q of [62, 80]) { r(x + q, y - 60, 4, 60, "#e6e2d8"); r(x + q, y - 60, 1, 60, "#fff"); } r(x + 62, y - 63, 22, 4, "#e6e2d8"); blinkers.push([x + 72, y - 61, "#7dff9a", 2]); }];
+  const purpleChairs = [56, (x, y) => { for (const q of [0, 34]) { o(x + q + 10, y - 22, 10, 8, "#5f2f78"); o(x + q + 10, y - 18, 8, 6, "#7d4399"); r(x + q + 9, y - 12, 2, 12, metal); r(x + q + 5, y - 1, 10, 1, metal); } if (R() > .3) person(x + 9, y - 4, true); r(x + 22, y - 18, 12, 2, "#f4f0e6"); r(x + 27, y - 16, 2, 16, metal); }];
+
+  // stacks: plain metal shelving, seen front on
+  const shelves = bays => [bays * 46, (x, y) => {
+    const w = bays * 46; r(x, y - 92, w, 92, "#4a3f42");
+    for (let k = 0; k < 5; k++) {
+      const q = y - 5 - k * 18; r(x, q, w, 2, "#7c7a80");
+      for (let a = x + 3; a < x + w - 6;) { const run = 10 + R(22) | 0, c = pick(["#8a3a3e", "#7d3438", "#934549", "#6c4a48", "#5a5560", "#8a3a3e"]), h = 11 + R(3) | 0; if (R() > .1) { const u = Math.min(run, x + w - 4 - a); r(a, q - h, u, h, c); for (let e = 3; e < u; e += 4) r(a + e, q - h, 1, h, "rgba(0,0,0,.2)"); r(a, q - h + 3, u, 1, "rgba(255,225,170,.35)"); } a += run + 1; }
+    }
+    for (let k = 0; k <= bays; k++) r(x + k * 46 - (k === bays ? 2 : 0), y - 94, 2, 94, "#8f8d92"); r(x, y - 95, w, 2, "#a3a1a5");
+  }];
+  // stacks: the ends of the rows, each with its call number card
+  const rowEnds = n => [n * 30, (x, y) => { for (let k = 0; k < n; k++) { r(x + k * 30 + 17, y - 88, 13, 88, "#3d3437"); r(x + k * 30, y - 94, 18, 94, "#8a7f78"); r(x + k * 30, y - 94, 2, 94, "#a89c93"); r(x + k * 30 + 5, y - 76, 9, 11, paper); r(x + k * 30 + 7, y - 73, 5, 1, ink); r(x + k * 30 + 7, y - 70, 4, 1, ink); } }];
+  const person1 = [20, (x, y) => person(x + 9, y, false)];
+
+  // small things that belong to one floor or another
+  const frame = (w, h, paint) => [w, (x, y) => { r(x, y - 96, w, h, woodLo); r(x + 1, y - 95, w - 2, h - 2, paper); paint(x + 2, y - 94, w - 4, h - 4); }];
+  const clock = [14, (x, y) => { o(x + 7, y - 92, 7, 7, ink); o(x + 7, y - 92, 5, 5, paper); r(x + 7, y - 96, 1, 5, ink); r(x + 7, y - 92, 4, 1, "#b3303a"); }];
+  const cart = [34, (x, y) => { for (const q of [-30, -16]) { r(x, y + q, 34, 2, metal); for (let a = x + 2; a < x + 30;) { const w = 3 + R(3) | 0, h = 8 + R(4) | 0; r(a, y + q - h, w, h, pick(["#8a3a3e", "#4f6b7a", "#b5812f", "#5a5560", "#3f6b61"])); r(a, y + q - h + 2, w, 1, "#f0d9a0"); a += w + 1; } } r(x, y - 40, 2, 37, metalLo); r(x + 32, y - 40, 2, 37, metalLo); o(x + 4, y - 2, 2, 2, ink); o(x + 30, y - 2, 2, 2, ink); }];
+  const ladder = [18, (x, y) => { for (let k = 0; k < 84; k++) { r(x + 4 + k * .12, y - k, 2, 1, woodHi); r(x + 15 - k * .02, y - k, 2, 1, wood); } for (let k = 8; k < 84; k += 11) r(x + 5 + k * .1, y - k, 10, 2, woodHi); }];
+  const bag = c => [14, (x, y) => { o(x + 7, y - 7, 6, 7, c); r(x + 3, y - 8, 8, 5, "rgba(0,0,0,.2)"); r(x + 5, y - 16, 4, 2, ink); r(x + 4, y - 11, 6, 1, "rgba(255,255,255,.35)"); }];
+  const bin = [12, (x, y) => { r(x, y - 16, 11, 16, "#4f7f9a"); r(x, y - 17, 11, 2, "#7fb0c8"); r(x + 3, y - 11, 5, 5, paper); r(x + 2, y - 19, 4, 3, paper); }];
+  const globeLamp = (x, y, l) => { r(x, y - 112, 1, l, ink); o(x, y - 112 + l, 5, 4, "#fff0bf"); o(x - 1, y - 113 + l, 2, 2, "#fff"); o(x, y - 112 + l, 13, 11, "rgba(255,226,150,.14)"); };
+  const bunting = [130, (x, y) => { for (let k = 0; k < 13; k++) { const q = y - 104 + Math.sin(k / 12 * Math.PI) * 9, c = [["#b3303a", "#fff", "#2f8a57"], ["#3f5f9a", "#fff", "#c8303a"], ["#e0a22c", "#b3303a", "#e0a22c"], ["#fff", "#c8303a", "#fff"], ["#2f8a57", "#e0c12c", "#3f5f9a"]][k % 5]; r(x + k * 10, q - 2, 10, 1, ink); c.forEach((v, n) => r(x + k * 10 + 1 + n * 2.6, q, 3, 8, v)); } }];
+  const drone = [26, (x, y) => { r(x + 12, y - 112, 1, 12, "#6b6470"); r(x + 6, y - 100, 14, 5, "#3d3e4a"); r(x + 10, y - 95, 6, 3, "#6fd3ff"); for (const q of [0, 18]) { r(x + q + 3, y - 102, 1, 3, ink); r(x + q, y - 103, 8, 1, metal); } blinkers.push([x + 19, y - 99, "#ff5a4a", 1]); }];
+  const roboDog = [30, (x, y) => { r(x + 4, y - 18, 20, 8, "#e8b23a"); r(x + 4, y - 18, 20, 2, "#ffd56a"); r(x + 22, y - 24, 8, 8, "#3d3e4a"); blinkers.push([x + 27, y - 21, "#6fd3ff", 2]); for (const q of [5, 10, 17, 21]) { r(x + q, y - 10, 2, 5, "#3d3e4a"); r(x + q + (q % 2 ? 1 : -1), y - 5, 2, 5, "#3d3e4a"); } r(x + 1, y - 21, 4, 1, ink); }];
+  const vending = [36, (x, y) => { r(x, y - 76, 36, 76, "#b3303a"); r(x, y - 76, 2, 76, "#d8525a"); r(x + 4, y - 71, 21, 52, "#2a2c3a"); for (let j = 0; j < 5; j++) for (let k = 0; k < 4; k++) r(x + 6 + k * 5, y - 68 + j * 10, 3, 6, pick(["#ffd56a", "#7fd8e8", "#f58bb0", "#9be08a", "#f08a48"])); for (let j = 0; j < 5; j++) r(x + 4, y - 61 + j * 10, 21, 1, metal); r(x + 28, y - 60, 5, 8, "#ffe9b0"); r(x + 28, y - 48, 5, 12, ink); r(x + 6, y - 14, 18, 6, ink); blinkers.push([x + 29, y - 58, "#7dff9a", 0]); }];
+  const hangingPlant = [20, (x, y) => { r(x + 9, y - 112, 1, 14, ink); r(x + 4, y - 99, 12, 7, "#c97a4a"); r(x + 3, y - 100, 14, 2, "#e0945f"); for (let k = 0; k < 10; k++) { const a = x + 2 + R(16); o(a, y - 101 + R(4), 3, 2, pick(["#4b7a3c", "#6a9a4c"])); if (k < 5) r(a, y - 92, 1, 6 + R(16), "#4b7a3c"); } }];
+  const rug = (w, c, d) => [w, (x, y) => { r(x, y - 3, w, 3, c); for (let k = 2; k < w - 2; k += 6) r(x + k, y - 2, 3, 1, d); }];
+  const rolls = [26, (x, y) => { r(x + 2, y - 22, 22, 22, woodLo); r(x + 2, y - 22, 22, 2, wood); for (let k = 0; k < 6; k++) { r(x + 4 + k * 3.2, y - 34 - R(12), 3, 24, pick([paper, "#e6d3a8", "#cfe0dc"])); } r(x + 2, y - 14, 22, 2, wood); }];
+  const periodic = frame(58, 34, (x, y) => { const cs = ["#e0a22c", "#b3303a", "#4f8577", "#3f5f86", "#744a78"]; for (let k = 0; k < 18; k++) for (let j = 0; j < 6; j++) if (j > 2 || k === 0 || k === 17 && j >= 0 || (k === 1 || k > 11) && j > 0) r(x + k * 3, y + 1 + j * 4.6, 2, 4, cs[(k / 4 + j * .4 | 0) % 5]); });
+  const beakers = [40, (x, y) => { table(x, y, 40); for (const [q, c] of [[6, "#8fd06a"], [17, "#f05c8a"], [28, "#5cb8e0"]]) { r(x + q + 2, y - 38, 3, 5, "#e4f1f1"); for (let k = 0; k < 8; k++) r(x + q + 3 - k * .5, y - 33 + k, 1 + k, 1, k > 3 ? c : "#e4f1f1"); } }];
+  const poster = (a, c) => frame(26, 34, (x, y, w, h) => { r(x, y, w, h, a); o(x + w / 2, y + h * .42, 7, 7, c); r(x + 3, y + h - 7, w - 6, 2, paper); r(x + 5, y + h - 4, w - 10, 1, paper); });
+  const bookStack = [22, (x, y) => { let q = y; for (let k = 0; k < 5; k++) { const w = 14 + R(7) | 0; q -= 4; r(x + R(4), q, w, 4, pick(["#8a3a3e", "#4f6b7a", "#b5812f", "#3f6b61", "#744a78"])); r(x + 4, q + 1, w - 5, 1, "#f0d9a0"); } }];
+
+  // how each floor's walls are finished
+  const brick = (x, y, w, h, c, d) => { for (let j = 0; j < h; j += 5) for (let i = j % 10 ? -6 : 0; i < w; i += 12) { r(Math.max(x, x + i), y + j, Math.min(11, w - i, i + 11), 4, R() > .75 ? d : c); } };
+  const finish = {
+    concrete(y0, w) { for (let x = x0; x < x1; x += 9) { r(x, y0 + 13, 1, 107, "rgba(50,25,10,.13)"); r(x + 1, y0 + 13, 1, 107, "rgba(255,240,210,.1)"); } for (let x = x0 + 14; x < x1; x += 45) for (const q of [32, 92]) r(x, y0 + q, 2, 2, "rgba(40,20,10,.22)"); },
+    stripe(y0, w) { r(x0, y0 + 84, w, 3, "#8a3a3e"); r(x0, y0 + 89, w, 1, "#8a3a3e"); },
+    block(y0, w) { for (let j = 13; j < 120; j += 12) { r(x0, y0 + j, w, 1, "rgba(40,25,20,.13)"); for (let x = x0 + (j % 24 > 12 ? 0 : 12); x < x1; x += 24) r(x, y0 + j, 1, 12, "rgba(40,25,20,.11)"); } },
+    wainscot(y0, w) { r(x0, y0 + 80, w, 40, "#9a6c40"); r(x0, y0 + 79, w, 2, "#d0a064"); for (let x = x0 + 6; x < x1; x += 26) { r(x, y0 + 86, 20, 26, "#8a5c34"); r(x, y0 + 86, 20, 1, "#6b4426"); r(x, y0 + 111, 20, 1, "#b98850"); } },
+    twoTone(y0, w) { r(x0, y0 + 76, w, 44, "#5fa38c"); r(x0, y0 + 75, w, 1, "#dfe6d4"); },
+    panels(y0, w) { for (let x = x0 + 5; x < x1; x += 32) for (let j = 18; j < 110; j += 32) { r(x, y0 + j, 29, 29, "rgba(255,255,255,.05)"); r(x, y0 + j + 28, 29, 1, "rgba(20,15,40,.2)"); r(x + 28, y0 + j, 1, 29, "rgba(20,15,40,.16)"); } },
+    tile(y0, w) { for (let j = 13; j < 120; j += 10) r(x0, y0 + j, w, 1, "rgba(255,255,255,.22)"); for (let x = x0; x < x1; x += 10) r(x, y0 + 13, 1, 107, "rgba(255,255,255,.16)"); for (let x = x0; x < x1; x += 12) { r(x, y0 + 112, 6, 5, "#e8b23a"); r(x + 6, y0 + 112, 6, 5, "#3d3e4a"); } },
+    brickwork(y0, w) { r(x0, y0 + 13, w, 107, "#8d5240"); brick(x0, y0 + 13, w, 107, "#b06a50", "#c27c5e"); },
+    plain(y0, w) { r(x0, y0 + 106, w, 14, "#f0b81e"); r(x0, y0 + 105, w, 1, "#ffe08a"); },
+    slats(y0, w) { for (let x = x0; x < x1; x += 7) { r(x, y0 + 13, 5, 107, "rgba(170,110,50,.22)"); r(x, y0 + 13, 1, 107, "rgba(255,235,190,.2)"); } },
+    night(y0, w) { for (let k = 0; k < w / 5; k++) r(x0 + R(w), y0 + 14 + R(70), 1, 1, "rgba(200,205,255,.2)"); r(x0, y0 + 92, w, 28, "#2f3566"); r(x0, y0 + 91, w, 1, "#7f8ad0"); },
+    rail(y0, w) { r(x0, y0 + 82, w, 2, "#b99c78"); r(x0, y0 + 114, w, 6, "#a98a66"); },
+    slate(y0, w) { r(x0, y0 + 112, w, 8, "#55585f"); for (let x = x0; x < x1; x += 22) r(x, y0 + 112, 1, 8, "#3d4148"); for (const q of [-178, -42, 38, 174]) { r(cx + q - 5, y0 + 8, 10, 112, "#b59d87"); r(cx + q - 5, y0 + 8, 2, 112, "#d3bda4"); r(cx + q + 3, y0 + 8, 2, 112, "#8d7560"); } },
+    pipes(y0, w) { for (const [q, h, c, d] of [[14, 6, "#b8764a", "#eab085"], [23, 4, "#7f8d8c", "#b4c1bd"], [30, 3, "#b3303a", "#e0606a"]]) { r(x0, y0 + q, w, h, c); r(x0, y0 + q, w, 1, d); for (let x = x0 + 20 + q; x < x1; x += 70) { r(x, y0 + q - 1, 5, h + 2, d); } } r(x0, y0 + 88, w, 32, "#a5532f"); r(x0, y0 + 87, w, 1, "#f0a070"); },
+  };
+
+  // ---- the floors: wall, carpet, lights, windows as [from, to, top, height], furniture as [where its middle is, piece] ----
+  // distances are from the middle of the building
+  const rooms = [
+    ["#cfa343", "#5d6270", "concrete", "strip", [[-190, -44, 26, 42], [44, 116, 26, 42]], [[-180, plant], [-134, computer], [-74, computer], [-44, bin], [66, bookStack], [96, person1], [134, rack], [166, rack]]],
+    ["#a8b9c6", "#c4baa9", "stripe", "strip", [[150, 198, 22, 56]], [[-124, shelves(3)], [-44, ladder], [88, shelves(2)], [158, cart], [184, bag("#3f5f86")]]],
+    ["#93a98a", "#c4baa9", "block", "bulb", [[44, 190, 24, 42]], [[-112, rowEnds(5)], [58, cart], [100, person1], [134, carrel], [180, plant]]],
+    ["#e2c88c", "#8a6a4a", "wainscot", "spots", [[60, 190, 20, 44]], [[-140, rug(90, "#7a3a36", "#e0b25c")], [-140, wallMap], [-84, globe], [-54, rolls], [100, mapDrawers], [152, rolls], [180, plant]]],
+    ["#a4d2bd", "#3f6b61", "twoTone", "strip", [[-192, -158, 24, 42], [60, 190, 24, 40]], [[-118, rhodeIsland], [-58, poster("#3f6b61", "#f3d28a")], [106, seminar], [176, plant], [-174, bin]]],
+    ["#7581bd", "#44506a", "panels", "spots", [[-192, -146, 26, 38], [140, 192, 26, 38]], [[-92, board("dots")], [-168, plant], [70, computer], [126, computer], [86, clock], [176, rack]]],
+    ["#c3dbe2", "#4a4c56", "tile", "strip", [[-192, -96, 18, 60]], [[-168, robot], [-112, arm], [-58, roboDog], [-62, drone], [66, robot], [122, board("bars")], [178, rack]]],
+    ["#b58f62", "#7a3a36", "brickwork", "bulb", [[60, 190, 24, 44]], [[-148, plant], [-92, board("slide")], [110, seminar], [174, bag("#4f8577")], [-176, poster("#e8dcc0", "#b3303a")]]],
+    ["#f5ead0", "#77767a", "plain", "spots", [[60, 190, 30, 36]], [[-100, yellowWall], [-172, plant], [124, bunting], [80, whiteTable("#e0b21e", 1)], [156, whiteTable("#f4f0e6")]]],
+    ["#f2bd86", "#7d7a74", "slats", "strip", [[60, 190, 24, 38]], [[-96, orangeWall], [-164, easel], [76, whiteTable("#e2502e")], [138, hangingPlant], [150, whiteTable("#d98a7a", 1)], [190, bag("#744a78")]]],
+    ["#3f4782", "#33334a", "night", "bulb", [[112, 186, 24, 34]], [[-164, carrel], [-112, carrel], [-60, carrel], [70, hush], [116, bookStack], [152, carrel], [188, plant]]],
+    ["#cbe4de", "#6f5640", "rail", "strip", [[-118, -44, 22, 40], [142, 196, 22, 40]], [[-168, cork], [-92, redTable], [72, periodic], [72, beakers], [134, tv], [184, bin]]],
+    ["#c9a09a", "#6d5a68", "concrete", "strip", [[-192, -50, 26, 36], [50, 192, 26, 36]], [[-160, cubby], [-80, block], [74, redLounge], [112, plant], [152, cubby], [-42, bag("#b3303a")]]],
+    ["#8d9dad", "#3d4148", "slate", "globes", [[-205, 205, 18, 94]], [[-136, frontDesk], [-70, purpleChairs], [98, cafe], [164, hangingPlant], [172, bin]]],
+    ["#a583a6", "#b5532c", "pipes", "bulb", [], [[-168, booth], [-88, donuts], [68, vending], [128, glassRoom], [182, plant]]],
+  ];
+  g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, tower.height); g.clip();
+  rooms.forEach(([wall, carpet, skin, light, windows, stuff], i) => {
+    const y0 = i * FH, y = y0 + FH, w = x1 - x0;
+    r(x0, y0, w, FH, wall); r(x0, y - 30, w, 30, "rgba(40,20,20,.1)"); r(x0, y0 + 8, w, 5, "rgba(40,20,20,.12)");
+    finish[skin](y0, w); r(x0, y0 + 13, w, 5, "rgba(40,20,20,.1)");
+    for (const [a, e, t, h] of windows) {
+      const X = Math.max(x0, cx + a), E = Math.min(x1, cx + e); if (E - X < 8) continue;
+      r(X - 2, y0 + t - 2, E - X + 4, h + 4, "#4d3c36"); g.clearRect(X, y0 + t + TOP, E - X, h);
+      r(X, y0 + t, E - X, h, "rgba(255,214,170,.07)"); for (let x = X + 8; x < E - 14; x += 76) for (let k = 0; k < Math.min(h - 6, 26); k++) r(x + 14 - k * .5, y0 + t + 3 + k, 4, 1, "rgba(255,255,255,.1)"); for (let x = cx + a + 38; x < E - 6; x += 38) if (x > X) r(x, y0 + t, 2, h, "#4d3c36"); r(X - 3, y0 + t + h + 2, E - X + 6, 2, "rgba(255,240,215,.5)");
+    }
+    if (light === "globes") for (const q of [-150, -100, -56, 56, 100, 150]) globeLamp(cx + q, y, 12 + Math.abs(q) % 9);
+    if (light === "strip") for (const q of [-130, -20, 90]) { r(cx + q - 26, y0 + 10, 52, 2, "#fff4d6"); r(cx + q - 30, y0 + 12, 60, 6, "rgba(255,240,200,.16)"); }
+    if (light === "spots") for (let q = -180; q < 140; q += 40) { r(cx + q, y0 + 8, 5, 3, "#5b4c46"); r(cx + q + 1, y0 + 11, 3, 1, "#fff4d6"); }
+    if (light === "bulb") for (const q of [-110, 0, 110]) { r(cx + q, y0 + 8, 1, 9, "#5b4c46"); o(cx + q, y0 + 19, 3, 2, "#ffe9b0"); o(cx + q, y0 + 19, 11, 8, "rgba(255,230,160,.12)"); }
+    for (const [at, [pw, put]] of stuff) { const X = cx + at - pw / 2 | 0; if (X + pw > x0 + 4 && X < x1 - 4) put(X, y); }
+    // settle everything into the background a little, leaving the glass clear
+    g.globalCompositeOperation = "source-atop"; g.globalAlpha = .05; r(x0, y0, w, FH, wall); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    for (let k = 0; k < 6; k++) { g.globalCompositeOperation = "source-atop"; r(x0, y0 + 8 + k, w, 1, `rgba(30,12,12,${.2 - k * .03})`); r(x0, y - 3 - k, w, 1, `rgba(30,12,12,${.12 - k * .02})`); g.globalCompositeOperation = "source-over"; }
+    r(x0, y - 2, w, 2, carpet);
+  });
+  g.restore();
+  for (let i = 0; i <= 15; i++) { const y = i * FH; r(x0, y, x1 - x0, 8, "#a08a76"); r(x0, y, x1 - x0, 1, "#d3bda4"); r(x0, y + 7, x1 - x0, 1, "#6a574a"); }
+
+  // glass elevator shaft, from under the roof to the basement
+  r(ex - 30, 8, 60, FLOOR - 8, "#2b2226"); r(ex - 33, 8, 3, FLOOR - 8, "#b9bcc4"); r(ex + 30, 8, 3, FLOOR - 8, "#8b8f98");
+  for (const q of [-24, 23]) r(ex + q, 8, 1, FLOOR - 8, "#54494f");
+  for (let i = 1; i <= 15; i++) { r(ex - 30, i * FH, 60, 4, "#6a574a"); r(ex - 30, i * FH, 60, 1, "#b39c86"); r(ex - 30, i * FH - 78, 60, 2, "#463a3e"); }
+  // the roof hatch, propped open
+  r(ex - 22, 0, 44, 8, "#2b2226"); r(ex - 22, 0, 44, 1, "#54494f"); for (const q of [-27, 22]) { r(ex + q, -7, 5, 15, "#8b8f98"); r(ex + q, -7, 5, 2, "#c3c6cc"); }
+  for (let k = 0; k < 30; k++) { r(ex + 26 + k * .55, -7 - k, 4, 1, k % 6 ? "#b3303a" : "#d8525a"); } r(ex + 41, -38, 6, 2, "#c3c6cc"); r(ex + 38, -24, 1, 18, "#5c606b");
+  for (const q of [-14, -6]) r(ex + q, -16, 1, 24, "#c3c6cc"); for (const q of [-13, -8, -3, 2]) r(ex - 14, q, 9, 1, "#c3c6cc");
+
+  // concrete pylons, vents and antennas
+  for (const [x, w, top] of [[x0 - 16, 16, 70], [x1, 16, 70], [x0 - 28, 12, 34], [x1 + 16, 12, 34]]) { r(x, -top, w, FLOOR + top + 8, "#b89c83"); for (let k = 0; k < w; k += 4) r(x + k, -top, 1, FLOOR + top + 8, "#a58a72"); r(x + w - 1, -top, 1, FLOOR + top, "#7a614c"); for (let q = -top; q < FLOOR; q += 40) r(x, q, w, 1, "#8d7560"); r(x, -top, w, 2, "#dcc5ac"); }
+  if (half > 150) { r(cx - 142, -26, 44, 26, "#93877c"); r(cx - 142, -26, 44, 2, "#b9aa9b"); for (let k = 0; k < 8; k++) r(cx - 137 + k * 4.5, -20, 2, 15, "#5e5650"); }
+  for (const q of [112, 120]) { r(cx + q, -52, 1, 52, metalLo); r(cx + q - 4, -46, 9, 1, metalLo); r(cx + q - 3, -40, 7, 1, metalLo); } blinkers.push([cx + 112, -53, "#ff5a4a", 2]);
+}
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  buf = mk(W, H); b = buf.getContext("2d");
+  dark = mk(W, H); d = dark.getContext("2d");
+  paintWorld(); paintView(); paintTower();
+}
+
+// ---------- sound: all synthesized here, no audio files ----------
+let air = null, ac, master, noise, rumble, digBus, muted = false;
+try { muted = localStorage.getItem("brunillion-muted") === "1"; } catch {}
+
+function wake() {
+  if (!ac) {
+    ac = new AudioContext();
+    master = ac.createGain(); master.gain.value = muted ? 0 : .5;
+    const squash = ac.createDynamicsCompressor(); master.connect(squash).connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    // the building's low hum, louder toward the basement
+    const src = ac.createBufferSource(), low = ac.createBiquadFilter();
+    src.buffer = noise; src.loop = true; low.type = "lowpass"; low.frequency.value = 130;
+    rumble = ac.createGain(); rumble.gain.value = 0;
+    src.connect(low).connect(rumble).connect(master); src.start();
+  }
+  if (ac.state === "suspended") ac.resume();
+}
+
+function tone(f, at, len, vol = .2, type = "triangle", to = f, out = master) {
+  if (!ac) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
+}
+function scrape(at, len, vol, freq, out = master) {
+  if (!ac) return;
+  const t = ac.currentTime + at, o = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = .9;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(f).connect(g).connect(out); o.start(t, Math.random()); o.stop(t + len + .02);
+}
+const hush = () => { if (digBus) { digBus.gain.setTargetAtTime(0, ac.currentTime, .02); digBus = null; } };
+
+const sfx = {
+  click() { tone(196, 0, .07, .2); tone(294, .05, .1, .2); },
+  // air rushing past, following how fast he's really falling
+  ride() {
+    if (!ac) return;
+    hush(); digBus = ac.createGain(); digBus.connect(master);
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain();
+    src.buffer = noise; src.loop = true; f.type = "bandpass"; f.Q.value = .8; f.frequency.value = 200; g.gain.value = 0; src.connect(f).connect(g).connect(digBus); src.start();
+    o.type = "triangle"; o.frequency.value = 60; og.gain.value = 0; o.connect(og).connect(digBus); o.start();
+    air = { src, f, g, o, og };
+  },
+  wind(v) {
+    if (!air) return;
+    const t = ac.currentTime, k = Math.min(1, Math.max(0, v) / 220);
+    air.g.gain.setTargetAtTime(k * .62, t, .03); air.f.frequency.setTargetAtTime(180 + k * 1500, t, .04); air.og.gain.setTargetAtTime(k * .16, t, .04); air.o.frequency.setTargetAtTime(52 + k * 70, t, .05);
+    if (!move) { air.src.stop(t + .3); air.o.stop(t + .3); air = null; }
+  },
+  // a soft chime for each line he passes, climbing
+  pass(i) { const f = [330, 392, 494, 587, 740][i]; tone(f, 0, .42, .13, "sine"); tone(f * 2, .01, .2, .045, "triangle"); },
+  count(k) { tone(600 + k * 500, 0, .03, .04, "square"); },
+  land(pts) {
+    hush();
+    tone(98, 0, .3, .6, "sine", 46); scrape(0, .1, .4, 420); // the line holds
+    tone(1175, .03, .5, .16, "sine"); tone(880, .15, .6, .13, "sine");
+    const tune = { 10: [262], 30: [262, 330], 60: [262, 330, 392], 85: [262, 330, 392, 494], 100: [262, 330, 392, 523, 659, 784] }[pts];
+    tune.forEach((f, i) => { const at = .08 + i * .085, last = i === tune.length - 1; tone(f, at, last ? .7 : .2, .2); tone(f / 2, at, last ? .7 : .2, .12, "square"); });
+    if (pts === 100) for (let i = 0; i < 9; i++) tone(1047 + Math.random() * 1100, .62 + i * .07, .22, .06, "sine");
+  },
+  miss() { tone(175, 0, .16, .25, "square", 150); tone(131, .16, .3, .25, "square", 98); },
+  end(won) { (won ? [392, 494, 587, 784] : [392, 330, 294, 262]).forEach((f, i) => { tone(f, i * .14, .5, .18); tone(f / 2, i * .14, .5, .14); }); },
+  go() { tone(330, 0, .08, .16, "square", 520); scrape(.04, .16, .4, 700); tone(120, .04, .22, .4, "sine", 55); },
+  strain(len) { tone(150, 0, len, .12, "sawtooth", 320); },
+  rip() { for (let i = 0; i < 9; i++) scrape(i * .028, .05, .5, 1500 + i * 260); scrape(.02, .34, .4, 3200); tone(392, .3, .12, .2); tone(523, .42, .12, .2); tone(784, .54, .4, .2); },
+  heart() { tone(78, 0, .12, .5, "sine", 48); tone(66, .17, .14, .38, "sine", 42); },
+};
+
+function setMuted(v) {
+  muted = v; $("sound").setAttribute("aria-pressed", !v); $("sound").title = v ? "Sound off" : "Sound on"; $("sound").setAttribute("aria-label", "Sound");
+  $("sound").innerHTML = `<svg viewBox="0 0 18 14"><path d="M0 5h3v4H0zM3 4h2v6H3zM5 2h2v10H5zM7 0h2v14H7z${v ? "M11 4h2v2h-2zM15 4h2v2h-2zM13 6h2v2h-2zM11 8h2v2h-2zM15 8h2v2h-2z" : "M11 5h2v4h-2zM14 2h2v10h-2z"}"/></svg>`;
+  if (ac) master.gain.setTargetAtTime(v ? 0 : .5, ac.currentTime, .02);
+  try { localStorage.setItem("brunillion-muted", v ? "1" : "0"); } catch {}
+}
+
+// ---------- state ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let phase = "start", points = 0, round = 0, y = 0, cam = null, move = null, dirt = [], shake = 0;
+let run = null, tilt = 0, clock = 0, beat = 6, paused = false, popTimer, log = [], before = performance.now();
+
+// One smooth swoop. Everything up to Rare takes the same time, so only the speed tells you how good it was;
+// the deepest answers keep falling a little longer.
+const dropTime = pts => Math.max(3450, 1380 + 34.5 * pts); // ms
+const PUSH = [1.8, 2.3, 3, 3.4, 3.7];   // how sharply each rarity builds speed
+const swoop = (u, k) => u < .5 ? .5 * (2 * u) ** k : 1 - .5 * (2 * (1 - u)) ** k;
+let speed = 0; // how fast he's falling right now
+const wide = () => innerWidth >= 760;
+// Bruno's marks. While you read a prompt he waits beside it; just before the clock starts he darts to his
+// corner and bobs there. Press Go and the drop begins at once: he dives into the elevator as it leaves.
+// When it stops he glides up beside the result, waving his donut.
+const bruno = { x: null, y: 0, vx: 0, vy: 0, bob: 0, left: false, wave: 0, size: 1, dressed: true, strain: 0 };
+let door = 0;
+function roam(now, dt) {
+  const stage = run && run.stage, riding = stage === "ride", ex = liftX(), side = Math.min(W / 2 - 24, wide() ? 178 : 999);
+  let tx = W / 2, ty = 0, rate = 2.8;
+  if (riding) { tx = ex; ty = y - 5; rate = run.inside ? 1e3 : 11; }
+  else if (phase === "start") { if ($("how").open) ty = Math.min(0, cam + $("how").lastElementChild.getBoundingClientRect().top / S + 3); rate = 9; } // up on the edge of the rules
+  else if (phase === "land" || stage === "out") { tx = W / 2 - Math.min(W / 2 - 26, 168); ty = cam + H * (wide() ? .4 : .24); }
+  else if (phase === "over") { tx = W / 2 + Math.min(W / 2 - 34, 118); ty = cam + (wide() ? 98 : 92) - $("end").scrollTop / S; }
+  else if (phase === "ready" && clock > .75) { tx = W / 2 + Math.min(W / 2 - 40, 150); ty = cam + H * (wide() ? .52 : .56); }
+  else { tx = W / 2 - side; ty = cam + H * (wide() ? .74 : .72); rate = 3.4; }
+  if (bruno.x === null || calm) { bruno.x = tx; bruno.y = ty; }
+  const dx = (tx - bruno.x) * (1 - Math.exp(-dt * rate)), dy = (ty - bruno.y) * (1 - Math.exp(-dt * rate));
+  bruno.x += dx; bruno.y += dy; if (dt > 0) { bruno.vx = dx / dt; bruno.vy = dy / dt; }
+  if (Math.abs(bruno.vx) > 10) bruno.left = bruno.vx < 0; else bruno.left = phase === "start" ? false : bruno.x > W * .55;
+  bruno.bob = calm || riding && run.inside ? 0 : phase === "start" ? bruno.show ? 10 + (now < bruno.strain ? 0 : Math.abs(Math.sin(now / 150)) * 14) : $("how").open ? 0 : 2 + Math.sin(now / 480) * 2
+    : Math.sin(now / 440) * 3.4 + Math.sin(now / 1130) * 2.2; // two waves together, so the bobbing never quite repeats
+  const size = riding ? .88 : bruno.show ? 1.7 : 1; bruno.size += (size - bruno.size) * Math.min(1, dt * 8);
+  if (!calm && now < bruno.wave && Math.random() < .25) dirt.push({ x: bruno.x + (bruno.left ? 10 : -10), y: bruno.y - 34, vx: Math.random() * 2 - 1, vy: -1 - Math.random(), life: 40, s: 2, c: SPRINKLE[Math.random() * 5 | 0] });
+  if (riding && !run.inside && (Math.hypot(ex - bruno.x, y - 5 - bruno.y) < 6 || now - run.t0 > 700)) run.inside = true;
+  door += ((riding && !run.inside || stage === "out" && now < run.shut ? 1 : 0) - door) * Math.min(1, dt * 14);
+}
+const SPRINKLE = ["#f58bb0", "#ffe08a", "#7fd8e8", "#9be08a", "#fff3dc"];
+
+function frame(now) {
+  // never negative: the first frame can be stamped before the script ran
+  const real = Math.max(0, (now - before) / 1000), dt = Math.min(.1, real);
+  before = now;
+  const was = y;
+  if (move) {
+    const u = Math.min(1, (now - move.t0) / move.ms);
+    y = move.from + (move.to - move.from) * swoop(Math.max(0, u), move.push);
+    if (u >= 1) { const done = move.done; move = null; done(); }
+  }
+  const falling = move && dt > 0 ? (y - was) / dt : 0; speed += (falling - speed) * Math.min(1, dt * 22);
+  sfx.wind(speed);
+  runClock(real); // real time, so switching tabs doesn't stop the clock
+  if (ac) rumble.gain.value = Math.min(.55, Math.max(0, y) / FLOOR * .6);
+  draw(now, dt);
+  requestAnimationFrame(frame);
+}
+
+function runClock(dt) {
+  if (phase !== "ready" && phase !== "ask" || paused && phase === "ask") return;
+  clock -= dt;
+  const n = Math.max(0, Math.ceil(clock));
+  if (phase === "ready") { $("ready").lastElementChild.textContent = n; if (clock <= 0) ask(); return; }
+  $("secs").textContent = n; $("fuse").style.width = Math.max(0, clock / SECONDS * 100) + "%"; $("honey").style.height = Math.max(0, clock / SECONDS * 42) + "px";
+  $("bar").classList.toggle("low", n <= 5);
+  if (clock <= beat && clock > 0) { sfx.heart(); beat = clock - (.75 + clock * .15); }
+  if (clock <= 0) finish(PROMPTS[round].bonus ? { name: "Trick question", pts: 0, note: "There isn't one" } : { name: "Out of time", pts: 0, note: "Bruno stays put" });
+}
+
+const level = () => Math.min(14, Math.max(0, Math.ceil(y / FH - .001) - 1));
+const floorName = () => y < 1 ? "Roof" : level() === 14 ? "Level A" : "Floor " + LEVELS[level()][0];
+
+function draw(now, dt) {
+  const goal = phase === "start" ? -H * .7 : y - H * (run && run.stage === "ride" ? .68 : wide() ? .78 : .74);
+  cam = cam === null || calm ? goal : cam + (goal - cam) * (1 - Math.exp(-dt * (run && run.stage === "ride" ? 3.6 : 5.5))); // it trails him: at full speed he sinks down the screen, then floats back up as he slows
+  roam(now, dt);
+  const c = Math.round(cam), by = Math.round(bruno.y - bruno.bob), jx = shake > 0 ? Math.round(Math.random() * 4 - 2) : 0; if (shake > 0) shake--;
+  const bx = Math.round(bruno.x), tick = calm ? 0 : now;
+
+  b.clearRect(0, 0, W, H);
+  const inside = phase !== "start", scene = inside ? tower : world, up = inside ? TOP : SKY;
+  if (inside) drawView(c, calm ? 0 : now);
+  b.drawImage(scene, jx, -(c + up));
+
+  // falling leaves outside, small lights indoors
+  if (!inside) for (let i = 0; i < W / 12; i++) {
+    const p = (tick / (10000 + i % 4 * 1900) + i * .37) % 1, x = (i * 83 + p * 90 + Math.sin(p * 18 + i) * 8) % W, f = (tick / 260 + i | 0) % 3;
+    b.fillStyle = ["#f4b528", "#e57c3a", "#c9572c"][i % 3]; b.fillRect(x | 0, (-230 + p * 228 | 0) - c, 3 - f % 2, 1 + f % 2); b.fillRect((x | 0) + 1, (-229 + p * 228 | 0) - c, 2, 1);
+  }
+  if (inside) for (const [x, q, col, t] of blinkers) if (Math.sin(tick / 420 + t) > -.3) { b.fillStyle = col; b.fillRect(x, q - c, 2, 2); }
+
+  if (inside) drawLift(c, jx);
+
+  dirt = dirt.filter(p => p.life-- > 0);
+  for (const p of dirt) { p.x += p.vx; p.y += p.vy; p.vy += .22; b.fillStyle = p.c; b.fillRect(p.x | 0, (p.y | 0) - c, p.s, p.s); }
+
+  // lamplight
+  const gloom = inside ? .07 : 0, ly = by - 16;
+  if (gloom > 0) {
+    d.globalCompositeOperation = "source-over"; d.clearRect(0, 0, W, H);
+    d.fillStyle = `rgba(22,10,18,${gloom})`; d.fillRect(0, Math.max(0, -c), W, H);
+    d.globalCompositeOperation = "destination-out";
+    for (const rad of [230, 200, 172, 146, 122, 100, 80, 62]) oval(d, bx, ly - c, rad, rad, "rgba(0,0,0,.21)");
+    b.drawImage(dark, 0, 0);
+    b.globalCompositeOperation = "lighter";
+    for (const rad of [104, 80, 58, 38]) oval(b, bx, ly - c, rad, rad, `rgba(255,170,70,${gloom * .05})`);
+    b.globalCompositeOperation = "source-over";
+  }
+
+  drawEffects(now, dt, c);
+
+  // Bruno, on his own layer unless he's in the elevator
+  const speed = Math.hypot(bruno.vx, bruno.vy), going = speed > 14, waving = !calm && now < bruno.wave, layer = $("bruno");
+  tilt += ((going ? Math.max(-30, Math.min(50, Math.atan2(bruno.vy, Math.abs(bruno.vx) + 1) * 57)) : 0) - tilt) * (calm ? 1 : Math.min(1, dt * 7));
+  const step = calm || !going ? 0 : [-1, 0, 1, 0][(now / 90 | 0) % 4], breath = calm || going ? 0 : Math.sin(now / 560) > 0 ? 1 : 0;
+  const art = bear(Math.round(tilt / 10) * 10, step, breath, !calm && now % 4100 < 130, bruno.left, waving ? ((now / 110 | 0) % 2 ? 1 : -1) : 0, bruno.dressed);
+  if (layer.art !== art) { const l = layer.getContext("2d"); l.clearRect(0, 0, BW, BH); l.drawImage(art, 0, 0); layer.art = art; }
+  layer.style.visibility = run && run.stage === "ride" && run.inside ? "hidden" : "visible";
+  layer.style.transform = `translate(${Math.round((bruno.x - BW / 2 + jx + (now < bruno.strain ? Math.sin(now / 18) * 2 : 0)) * S)}px, ${Math.round((bruno.y - bruno.bob - BH / 2 - 11 - cam) * S)}px) scale(${bruno.size.toFixed(3)})`;
+
+  if (phase === "start" && !$("psst").hidden) { // rides just over his head
+    const e = $("psst"), w = e.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, bruno.x * S - w / 2));
+    e.style.transform = `translate(${Math.round(x)}px, ${Math.round((bruno.y - 36 - cam) * S - e.offsetHeight - 12)}px)`;
+  }
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(buf, 0, 0, W * S * dpr, H * S * dpr);
+  if (phase !== "start") { ctx.globalAlpha = 1 - dusk * .8; drawGauge(); ctx.globalAlpha = 1; if (dusk < .3) drawFloorSign(); }
+  if (run) placeTag(now, dt);
+  $("feet").textContent = y < 1 ? "Roof" : LEVELS[level()][0];
+  $("points").textContent = shownPoints(now);
+}
+
+// the answer sinks just above Bruno, swaying harder the faster they fall
+let rock = 0;
+function placeTag(now, dt) {
+  const el = $("tag"), t = TIERS[run.last], fall = Math.min(1, speed / 260);
+  el.style.setProperty("--c", t.color);
+  el.style.boxShadow = `inset 0 0 0 2px var(--c), 0 0 0 3px #071917, 0 0 ${12 + fall * 34}px ${fall * 8}px ${t.color}55`;
+  const w = el.offsetWidth, sway = calm ? 0 : Math.sin((now - run.t0) / 420) * 9 * Math.min(1, w / 160) * fall;
+  const x = Math.max(12, Math.min(innerWidth - w - 44, W / 2 * S - w / 2 + sway));
+  rock += ((calm ? 0 : Math.sin((now - run.t0) / 480) * (1.5 + fall * 7)) - rock) * Math.min(1, dt * 7);
+  el.style.transform = `translate(${x.toFixed(1)}px, ${((y - cam) * S - 238).toFixed(1)}px) rotate(${rock.toFixed(2)}deg)`;
+}
+
+// the elevator car, doors toward us, with Bruno behind the glass while he rides
+function drawLift(c, jx) {
+  const x = liftX() + jx, q = Math.round(Math.max(y, TOPSTOP)) - c, riding = run && run.stage === "ride" && run.inside, box = (a, e, w, h, k) => { b.fillStyle = k; b.fillRect(x + a, q + e, w, h); };
+  const peg = Math.max(-2, 8 - c); b.fillStyle = "#8a7f86"; b.fillRect(x - 4, peg, 1, Math.max(0, q - 76 - peg)); b.fillRect(x + 3, peg, 1, Math.max(0, q - 76 - peg));
+  box(-28, -76, 56, 77, "#4a2320"); box(-24, -62, 48, 61, "#d9ae6e"); box(-24, -62, 48, 2, "#fff4d6"); box(-24, -60, 48, 4, "#e9c68c");
+  for (const a of [-12, 0, 12]) box(a, -56, 1, 46, "#c0925a"); box(-22, -28, 44, 2, "#8a6238"); box(-24, -7, 48, 6, "#8f3a34"); // wood panels, handrail, carpet
+  if (riding) b.drawImage(bear(0, 0, Math.sin(performance.now() / 140) > 0 ? 1 : 0, false, false), x - BW / 2, q - BH / 2 - 16 - Math.round(Math.sin(performance.now() / 300) * 2));
+  // steel doors with tall windows, sliding apart
+  const w = Math.round(24 * (1 - door));
+  if (w > 0) for (const d of [-1, 1]) {
+    const a = d < 0 ? -24 : 24 - w; b.save(); b.beginPath(); b.rect(x + a, q - 62, w, 61); b.clip();
+    const l = d < 0 ? w - 48 : 24 - w; // each panel keeps its width and slides behind the frame
+    box(l, -62, 24, 61, "rgba(190,205,220,.1)"); box(l, -62, 24, 3, "#a9adb7"); box(l, -6, 24, 5, "#a9adb7"); box(l, -6, 24, 1, "#d6d8de"); box(l, -62, 2, 61, "#b9bcc4"); box(l + 22, -62, 2, 61, "#9498a3"); for (let k = 0; k < 22; k++) box(l + 15 - k * .4, -56 + k, 2, 1, "rgba(255,255,255,.22)");
+    box(d < 0 ? l + 23 : l, -62, 1, 61, "#5d5b68"); b.restore();
+  }
+  box(-28, -76, 56, 2, "#b3303a"); box(-12, -73, 24, 10, "#1c1210");
+}
+
+// the lit floor number over the elevator doors
+function drawFloorSign() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = "22px 'VT323', monospace"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  ctx.fillStyle = "#ffb84a"; ctx.fillText(LEVELS[level()][0], liftX() * S, (Math.round(Math.max(y, TOPSTOP)) - Math.round(cam) - 68) * S + 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// floor numbers down the right side, like the buttons in the elevator
+function drawGauge() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = "23px 'VT323', monospace"; ctx.textBaseline = "middle";
+  const at = q => (q - cam) * S, x = innerWidth - 26, label = (t, tx, ty, c, al) => { ctx.textAlign = al; ctx.fillStyle = "#24150e"; for (const [a, e] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) ctx.fillText(t, tx + a, ty + e); ctx.fillStyle = c; ctx.fillText(t, tx, ty); };
+  ctx.fillStyle = "#24150e"; ctx.fillRect(x - 4, at(0), 8, at(FLOOR) - at(0)); ctx.fillStyle = "#b5812f"; ctx.fillRect(x - 1, at(0), 2, at(FLOOR) - at(0));
+  LEVELS.forEach(([n, name], i) => {
+    const sy = at((i + .5) * FH), on = y >= 1 && i === level(); if (sy < (wide() ? 80 : 112) || sy > innerHeight + 30) return;
+    ctx.fillStyle = "#24150e"; ctx.fillRect(x - 18, sy - 17, 36, 34); ctx.fillStyle = on ? "#f4b528" : "#e6c9a0"; ctx.fillRect(x - 15, sy - 14, 30, 28); ctx.fillStyle = on ? "#fff3dc" : "#fff3dc"; ctx.fillRect(x - 15, sy - 14, 30, 3);
+    ctx.textAlign = "center"; ctx.fillStyle = "#24150e"; ctx.fillText(n, x, sy + 2);
+    const ny = at(i * FH) + 30; if (ny > (wide() ? 80 : 112) && (wide() || !run)) { label((n === "A" ? "Level A" : n) + "  " + name, 16, ny, "#fff3dc", "left"); if (FACTS[i] && innerWidth > 1000) { ctx.font = "18px 'VT323', monospace"; label(FACTS[i], 16, ny + 22, "#e8c99a", "left"); ctx.font = "23px 'VT323', monospace"; } }
+  });
+  const here = at(y);
+  ctx.fillStyle = "#24150e"; ctx.beginPath(); ctx.moveTo(x - 3, here); ctx.lineTo(x - 22, here - 12); ctx.lineTo(x - 22, here + 12); ctx.fill();
+  ctx.fillStyle = "#f4b528"; ctx.beginPath(); ctx.moveTo(x - 7, here); ctx.lineTo(x - 20, here - 8); ctx.lineTo(x - 20, here + 8); ctx.fill();
+  if (wide()) label("Bruno", x - 28, here, "#f4b528", "right");
+  // while digging, a dashed line marks how deep each rarity goes
+  if (run && phase === "dig") for (const t of TIERS) {
+    const i = TIERS.indexOf(t), line = run.from + t.pts * run.px, sy = (line - cam) * S, hit = y >= line - .5; if (sy < (wide() ? 80 : 112) || sy > innerHeight + 20) continue;
+    const glow = run.hits[i] ? Math.exp(-(performance.now() - run.hits[i]) / 420) : 0; // lights up as he passes, then fades
+    ctx.globalAlpha = (hit ? .75 + glow * .25 : .4) * Math.max(0, Math.min(1, (performance.now() - run.t0 - 120) / 250)); ctx.fillStyle = glow > .55 ? "#fff8e4" : t.color; ctx.shadowColor = t.color; ctx.shadowBlur = glow * 22 * dpr;
+    for (let q = wide() ? 252 : 0; q < innerWidth - (wide() ? 112 : 56); q += 12) ctx.fillRect(q, sy - 1 - glow, 7, 3 + glow * 2);
+    ctx.shadowBlur = 0;
+    wide() ? label(t.name + "  " + t.pts, innerWidth - 130, sy - 14, t.color, "right") : label(t.name + "  " + t.pts, 12, sy - 13, t.color, "left");
+    ctx.globalAlpha = 1;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// ---------- effects: quiet for common answers, bigger for rare ones ----------
+//            Cub, Scholar, Rare, Deep cut, Brunillion
+const SPARK = [0, 16, 36, 46, 90];    // bits in the rarity's color
+const RINGS = [0, 1, 2, 3, 4];
+const MOTES = [0, 0, 0, 60, 30];      // slow floating lights
+const DONUTS = [0, 0, 0, 0, 70];      // donut rain
+let fx = [], dusk = 0, dim = 0, flash = 0;
+const any = n => Math.random() * n * 2 - n;
+
+function celebrate(i) {
+  const x = W / 2, q = y - 50, c = TIERS[i].color;
+  if (calm) return;
+  for (let k = 0; k < SPARK[i]; k++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 40 * i; fx.push({ x, y: q, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, g: 90, life: .8 + Math.random() * .9, s: 1 + Math.random() * 2.4 | 0, c: k % 4 ? c : "#fff3dc" }); }
+  for (let k = 0; k < RINGS[i]; k++) fx.push({ ring: 1, x, y: q, r: 8, v: 110 + i * 22, wait: k * .16, life: 1.3, c });
+  for (let k = 0; k < MOTES[i]; k++) fx.push({ x: Math.random() * W, y: cam + Math.random() * H, vx: any(7), vy: -4 - Math.random() * 10, g: 0, life: 1.6 + Math.random() * 1.4, s: 2, blink: Math.random() * 6, c });
+  for (let k = 0; k < DONUTS[i]; k++) fx.push({ x: Math.random() * W, y: cam - Math.random() * H, vx: any(10), vy: 80 + Math.random() * 70, g: 70, life: 2.8, donut: 1 });
+  for (let k = 0; k < DONUTS[i]; k++) fx.push({ x: Math.random() * W, y: cam - Math.random() * H, vx: any(14), vy: 60 + Math.random() * 60, g: 60, life: 2.8, s: 2, c: SPRINKLE[k % 5] });
+  if (i === TIERS.length - 1) flash = 1;
+}
+
+// each rarity line gives a little kick as the answer breaks through it
+function passLine(i) {
+  sfx.pass(i); run.hits[i] = performance.now(); if (calm) return;
+  const q = run.from + TIERS[i].pts * run.px;
+  for (let k = 0; k < 10 + i * 5; k++) fx.push({ x: W / 2 + any(30 + i * 10), y: q, vx: any(40), vy: -30 - Math.random() * (40 + i * 20), g: 60, life: .6 + Math.random() * .6, s: 1 + (Math.random() * 2 | 0), c: TIERS[i].color });
+}
+
+function drawEffects(now, dt, c) {
+  const at = run ? run.tier : -1;
+  if (run) while (run.tier < TIERS.length - 1 && TIERS[run.tier + 1].pts <= run.pts && y >= run.from + TIERS[run.tier + 1].pts * run.px - .5) passLine(++run.tier);
+  // sprinkles stream up off him, thicker the faster he falls
+  if (run && run.stage === "ride" && !calm) for (let i = 0; i < 3; i++) if (Math.random() < speed / 150) fx.push({ x: W / 2 + any(30), y: y - Math.random() * 70, vx: any(14), vy: -18 - Math.random() * 26, g: -14, life: .7 + Math.random() * 1.1, s: 1 + (Math.random() * 2 | 0), c: i ? SPRINKLE[Math.random() * 5 | 0] : TIERS[run.last].color });
+  // streaks of light rush past at speed
+  if (speed > 70 && !calm) { const n = Math.min(26, speed / 14) | 0; for (let i = 0; i < n; i++) { const x = (i * 97 + 13) % W, len = 8 + speed * (.1 + i % 4 * .03), q = H - ((now * (.35 + i % 5 * .09) + i * 61) % (H + len)); b.fillStyle = `rgba(255,240,205,${Math.min(.3, speed / 900) * (Math.abs(x - W / 2) < 34 ? 1.6 : .6)})`; b.fillRect(x, q | 0, 1, len | 0); } }
+  // the world goes dark around a deep answer
+  dim += ((run ? [0, .12, .4, .68, .5][Math.max(0, at)] : 0) - dim) * Math.min(1, dt * 3);
+  if (dim > .01) { const g = b.createRadialGradient(W / 2, y - 40 - c, 50, W / 2, y - 40 - c, Math.max(W, H) * .6); g.addColorStop(0, "rgba(14,6,14,0)"); g.addColorStop(1, `rgba(14,6,14,${Math.min(1, dim * 1.35)})`); b.fillStyle = g; b.fillRect(0, 0, W, H); }
+  if (at > 0) { b.globalCompositeOperation = "lighter"; const a = Math.round(7.4 + at * 2.4 + Math.sin(now / 200) * 2).toString(16).padStart(2, "0"); for (const rad of [40, 64, 92, 124]) oval(b, W / 2, y - 56 - c, rad + (at + 1) * 8, rad * .7 | 0, TIERS[at].color + a); b.globalCompositeOperation = "source-over"; }
+  // the lights go down behind the result, leaving the sparks bright
+  dusk += ((phase === "land" ? 1 : 0) - dusk) * Math.min(1, dt * (phase === "land" ? 11 : 4));
+  if (dusk > .01) { b.fillStyle = `rgba(5,19,18,${dusk * .9})`; b.fillRect(0, 0, W, H); }
+  fx = fx.filter(p => p.life > 0);
+  for (const p of fx) {
+    if (p.wait > 0) { p.wait -= dt; continue; }
+    p.life -= dt; b.globalAlpha = Math.min(1, Math.max(0, p.life * 1.6)) * (p.blink ? .5 + .5 * Math.sin(now / 160 + p.blink) : 1); b.fillStyle = p.c;
+    if (p.ring) { p.r += p.v * dt; for (let a = 0; a < 6.28; a += 2.2 / p.r) b.fillRect(p.x + Math.cos(a) * p.r | 0, (p.y + Math.sin(a) * p.r | 0) - c, 2, 2); }
+    else { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.img ? b.drawImage(p.img, p.x | 0, (p.y | 0) - c) : p.donut ? b.drawImage(DONUT, p.x | 0, (p.y | 0) - c) : b.fillRect(p.x | 0, (p.y | 0) - c, p.s, p.s); }
+  }
+  b.globalAlpha = 1;
+  if (flash > 0) { b.fillStyle = `rgba(255,214,110,${flash * .4})`; b.fillRect(0, 0, W, H); flash -= dt * 1.4; }
+}
+
+// ---------- play: ready -> ask -> dig -> land -> (button) -> ready ... -> over ----------
+function setPhase(p) {
+  phase = p;
+  $("ready").hidden = p !== "ready"; $("panel").hidden = p !== "ready" && p !== "ask"; $("bar").hidden = p !== "ask"; $("next").hidden = p !== "land"; $("game").classList.toggle("done", p === "over"); $("game").classList.toggle("reading", p === "ready"); $("game").classList.toggle("asking", p === "ask"); $("end").hidden = p !== "over";
+  document.querySelectorAll("#tests [data-tier]").forEach(e => e.disabled = p !== "ask");
+  $("pips").innerHTML = PROMPTS.slice(0, Math.max(PER_DAY, round + 1)).map((_, i) => `<i class="${i < round ? "done" : i === round ? "now" : ""}" style="--c:${log[i] ? log[i].color : ""}"></i>`).join("");
+  $("step").textContent = round >= PER_DAY ? "Bonus prompt" : `Prompt ${round + 1} of ${PER_DAY}`;
+}
+
+// the prompt is up straight away, so you can read it before the clock starts
+function ready() {
+  clock = READY; tried = []; rating = ""; run = null; $("tag").hidden = true;
+  if ($("pop").classList.contains("on")) { $("pop").classList.add("leaving"); setTimeout(() => $("pop").classList.remove("on", "leaving"), 560); } // fades as the next prompt rises
+  $("count").textContent = PROMPTS[round].bonus ? "Bonus prompt" : `Prompt ${round + 1} of ${PER_DAY}`; $("prompt").textContent = PROMPTS[round].q; $("by").hidden = !PROMPTS[round].by; $("by").textContent = PROMPTS[round].by ? `Suggested by ${PROMPTS[round].by}` : ""; setPhase("ready");
+}
+
+function ask() {
+  clock = SECONDS; beat = 6; $("say").className = ""; $("say").textContent = ""; $("answer").value = "";
+  setPhase("ask"); $("answer").focus();
+}
+
+function submit(text) {
+  if (phase !== "ask" || !text.trim()) return;
+  const hit = check(PROMPTS[round], text);
+  if (hit && asTyped(text) !== asTyped(hit.name)) return suggest(text, hit.name);
+  if (hit) return finish(TIERS[hit.tier], hit.name, own(PROMPTS[round].cheer || {}, hit.name)); /* cheer: a message of its own for that answer */
+  if (!PROMPTS[round].bonus) saveMiss(PROMPTS[round].q, text);
+  const typed = text.trim().slice(0, 60); if (!PROMPTS[round].bonus && key(typed) && !tried.some(t => key(t) === key(typed))) tried.push(typed);
+  sfx.miss(); if (!calm) shake = 8;
+  $("say").className = ""; $("say").textContent = `\u201c${text.trim().slice(0, 28)}\u201d isn't on our list. Try again.`; $("answer").select();
+}
+
+// typos, nicknames, missing punctuation: anything but capitals that we'd change is put in the box for the player to confirm
+const asTyped = s => s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"');
+function suggest(typed, name) {
+  const was = document.createElement("s"), now = document.createElement("b"), how = document.createElement("small");
+  was.textContent = `\u201c${typed.trim().slice(0, 28)}\u201d`; now.textContent = `\u201c${name}\u201d`; how.textContent = "Press Go again to confirm, or keep typing";
+  $("say").className = "typo"; $("say").replaceChildren(was, " \u2192 ", now, how); $("answer").value = name; $("answer").focus(); sfx.click();
+}
+
+let counting = null; // the score runs up only once the result is on screen
+function finish(result, said, cheer) {
+  if (phase !== "ask") return;
+  setPhase("dig"); const had = points; points += result.pts;
+  log.push({ said: said || result.name, name: result.name, pts: result.pts, color: result.color || "#6f9a8c" });
+  const land = () => {
+    const i = TIERS.indexOf(result);
+    if (i >= 0) { sfx.land(result.pts); celebrate(i); shake = calm ? 0 : 10 + i * 3; } else sfx.miss();
+    $("game").classList.remove("jolt"); void $("game").offsetWidth; $("game").classList.add("jolt"); // everything jumps when he stops
+    setPhase("land"); $("tag").hidden = true; $("pop").classList.remove("on", "leaving"); void $("pop").offsetWidth; save();
+    const [, name, what, worth, note] = $("pop").children; drawBadge(i);
+    name.textContent = result.name; $("pop").style.setProperty("--c", result.color || "#a9c4ba");
+    what.textContent = said ? `\u201c${said}\u201d` : ""; note.textContent = cheer || result.note;
+    worth.innerHTML = `<b>+${result.pts} pts</b>`;
+    $("pop").classList.add("on"); $("next").textContent = round >= PROMPTS.length - 1 ? "See results" : PROMPTS[round + 1].bonus ? "Bonus prompt" : "Next prompt"; $("next").focus({ preventScroll: true });
+    offerFeedback(i >= 0 ? { prompt: PROMPTS[round].q, answer: said || "", current: result.name } : null); if (PROMPTS[round].bonus) $("rate").hidden = true;
+    counting = { from: had, to: points, t0: performance.now(), last: 0 };
+  };
+  if (!result.pts) return land();
+  const now = performance.now(), from = Math.max(y, TOPSTOP); y = from;
+  run = { stage: "ride", inside: calm, from, to: TOPSTOP + points * PX, px: PX, pts: result.pts, last: TIERS.indexOf(result), tier: -1, hits: {}, t0: now, land: () => { run.stage = "out"; run.shut = performance.now() + 900; bruno.wave = performance.now() + 3600; land(); } };
+  move = { from, to: run.to, t0: now, ms: calm ? 1 : dropTime(result.pts), push: PUSH[run.last], done: run.land }; if (!calm) { sfx.go(); sfx.ride(); }
+  rock = 0; $("tag").firstElementChild.textContent = `\u201c${said || result.name}\u201d`; $("tag").hidden = false;
+}
+
+// ---------- feedback: wrong category, or a right answer we rejected ----------
+let about = null;   // the scored answer, until it's been commented on
+let tried = [];     // answers rejected on this prompt, not yet reported
+let rating = "";    // which form is open: "category" or "missing"
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+const readQueue = (name = "brunillion-feedback") => { try { return JSON.parse(localStorage.getItem(name)) || []; } catch { return []; } };
+const writeQueue = (q, name = "brunillion-feedback") => { try { localStorage.setItem(name, JSON.stringify(q.slice(-100))); } catch {} };
+function offerFeedback(item) {
+  about = item && item.answer ? item : null; $("rateDone").hidden = true; $("rate").hidden = false;
+  $("missOpen").textContent = item ? "Did a correct answer get rejected? Submit feedback" : "Think your answer should count? Submit feedback";
+  showAsks(!item);
+}
+function showAsks(always) { // after a timeout the second question always shows, with a blank box if nothing was typed
+  $("rateBox").hidden = true; $("rateOpen").hidden = !about; $("missOpen").hidden = !tried.length && !always;
+}
+function openRate(kind) {
+  rating = kind; $("rateOpen").hidden = $("missOpen").hidden = $("rateDone").hidden = true; $("rateBox").hidden = false;
+  const missing = kind === "missing", blank = missing && !tried.length;
+  $("rateWhy").textContent = "Only add your email if you're happy for us to follow up." + (playerName() ? " Your leaderboard name is sent too." : "");
+  $("missWhat").hidden = !missing || blank; $("missWhat").replaceChildren(...[...tried].reverse().map(t => new Option(t, t)));
+  $("missText").hidden = !blank; $("missText").required = blank; $("missText").value = "";
+  document.querySelector("#rateBox label").textContent = missing ? "should be" : "It should be";
+  const choices = missing ? [...TIERS.map(t => t.name), "Not sure"] : [...TIERS.map(t => t.name).filter(n => n !== about.current), "Not a valid answer"];
+  $("rateTo").replaceChildren(new Option("Choose one", ""), ...choices.map(n => new Option(n, n)));
+  (blank ? $("missText") : missing && tried.length > 1 ? $("missWhat") : $("rateTo")).focus();
+}
+const sending = new Set();
+async function sendQueue(name) { // oldest first; whatever doesn't get through stays queued
+  if (!FEEDBACK_URL || sending.has(name)) return; sending.add(name);
+  try { for (let q = readQueue(name); q.length; q = readQueue(name)) {
+    const res = await fetch(FEEDBACK_URL, { method: "POST", body: JSON.stringify(q[0]) }); // sent as plain text, which Apps Script accepts
+    if (!res.ok || (await res.text()) !== "ok") break;
+    writeQueue(readQueue(name).slice(1), name);
+  } } catch {} finally { sending.delete(name); }
+}
+const sendFeedback = () => sendQueue("brunillion-feedback");
+// finished runs wait until the sheet's script has shown it can count them
+async function sendRuns() {
+  if (!counts) await learn();
+  if (counts && readQueue(RUNS).length) { await sendQueue(RUNS); await learn(); }
+}
+const RUNS = "brunillion-runs";
+$("rateOpen").onclick = () => openRate("category");
+$("missOpen").onclick = () => openRate("missing");
+$("rate").onsubmit = e => {
+  e.preventDefault(); if (!rating) return;
+  const answer = rating === "category" ? about.answer : ($("missWhat").hidden ? $("missText").value : $("missWhat").value).trim(); if (!answer) return;
+  const item = rating === "category" ? { type: "Wrong category", ...about } : { type: "Missing answer", prompt: PROMPTS[round].q, answer, current: "Not on the list" };
+  writeQueue([...readQueue(), { id: newId(), ...item, suggested: $("rateTo").value, email: $("rateEmail").value.trim(), name: playerName() }]); // the email box keeps its text, so it's typed once per visit
+  if (rating === "category") about = null; else tried = tried.filter(t => t !== answer);
+  rating = ""; showAsks(false); $("rateDone").hidden = false; $("next").focus({ preventScroll: true }); sendFeedback();
+};
+sendFeedback(); sendRuns();
+
+// closing the tab mid-run keeps your place for the rest of the day
+const KEEP = "brunillion-run", DONE = "brunillion-done";
+let finished = null; // today's result, once there is one: each browser gets one run a day
+try { finished = JSON.parse(localStorage.getItem(DONE)); } catch {}
+const playedToday = () => finished && finished.day === today() && Array.isArray(finished.log) && finished.log.length >= PER_DAY ? finished : null;
+function save() { try { round < PROMPTS.length - 1 ? localStorage.setItem(KEEP, JSON.stringify({ day, round: round + 1, points, log })) : localStorage.removeItem(KEEP); } catch {}
+  if (round === PROMPTS.length - 1) { finished = { day, points, log, name: playerName() }; try { localStorage.setItem(DONE, JSON.stringify(finished)); } catch {} }
+  // the run is counted after the seventh prompt: a bonus prompt scores nothing, and the sheet expects seven answers
+  if (round === PER_DAY - 1 && COUNTED) { writeQueue([...readQueue(RUNS), { id: newId(), type: "Run", date: dateOf(day), score: points, name: playerName(), answers: PROMPTS.slice(0, PER_DAY).map((p, i) => ({ prompt: p.q, answer: log[i].said })) }], RUNS); sendRuns(); }
+}
+function saved() { try { const r = JSON.parse(localStorage.getItem(KEEP)); return r && r.day === today() && r.round > 0 && r.round < PROMPTS.length && r.log.length === r.round ? r : null; } catch { return null; } }
+function resume(r) { ({ round, points, log } = r); y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; ready(); }
+function showResult(r) { load(r.day); ({ points, log } = r); round = PROMPTS.length; y = points ? TOPSTOP + points * PX : 0; cam = null; bruno.x = null; over(); }
+function next() { if (phase !== "land") return; sfx.click(); round++; round < PROMPTS.length ? ready() : over(); }
+function shownPoints(now) {
+  if (phase === "dig") return points - log[log.length - 1].pts;
+  if (!counting) return points;
+  const u = Math.max(0, Math.min(1, (now - counting.t0) / 520)), v = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - u) ** 3));
+  if (v >= counting.last + 4 && u < 1) { counting.last = v; sfx.count(u); } if (u >= 1) counting = null;
+  return v;
+}
+
+// ---------- results ----------
+const RANKS = [[0, "Still on the roof", "The stairs would have been faster."], [80, "Elevator regular", "You say what everyone says."], [220, "Stacks scholar", "You know your way around campus."], [360, "Basement bound", "Barely anyone thinks like you."], [500, "Deep in the stacks", "Seriously good run."], [620, "One in a Brunillion", "Bruno owes you a donut."]];
+const SQUARE = { "Cub": "\u{1F7EB}", "Scholar": "\u{1F7E9}", "Rare": "\u{1F7E5}", "Deep cut": "\u{1F7EA}", "One in a Brunillion": "\u{1F7E8}" };
+const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+
+function over() {
+  run = null; $("tag").hidden = true; $("pop").classList.remove("on"); setPhase("over"); sfx.end(level() === 14 && y > 0);
+  const rank = RANKS.filter(r => points >= r[0]).pop(), won = level() === 14 && y > 0;
+  $("total").textContent = points; $("outOf").textContent = `/${PER_DAY * 100}`; $("endFeet").textContent = floorName();
+  $("rank").textContent = rank[1]; $("rankNote").textContent = won ? "Bruno reached the donuts." : rank[2];
+  // one drop per prompt: the longer the line, the rarer the answer
+  $("chart").replaceChildren(...log.map((l, i) => {
+    const lane = make("div", "lane"), line = make("i"), n = make("span", "", String(i + 1)); lane.style.setProperty("--c", l.color); lane.style.setProperty("--d", Math.max(3, l.pts) + "%"); line.style.animationDelay = i * .13 + "s";
+    line.append(make("b", "", String(l.pts))); lane.append(line, n); return lane;
+  }));
+  // every accepted answer, round by round
+  $("recap").replaceChildren(...log.map((l, i) => {
+    const d = make("details"), head = make("summary"); d.style.setProperty("--c", l.color);
+    head.append(make("small", "", PROMPTS[i].q), make("span", "", l.said), make("b", "", "+" + l.pts), make("small", "share")); d.append(head, make("div", "all"));
+    return d;
+  }));
+  showShares(); if (counts) learn();
+  $("copy").textContent = "Copy result"; $("end").scrollTop = 0; tellTime();
+}
+// Bruno scrolls with the results as if he were printed on the page
+let scrolled = 0;
+$("end").addEventListener("scroll", () => { const at = $("end").scrollTop; if (phase === "over" && bruno.x !== null) bruno.y -= (at - scrolled) / S; scrolled = at; });
+// the results page counts down to the next set, then offers it; a run that crosses midnight finishes with the prompts it started with
+function tellTime() {
+  const fresh = today() !== day;
+  if (phase === "over") { $("again").hidden = !fresh; $("wait").textContent = fresh ? "New prompts are ready." : `New prompts in ${untilMidnight()}`; }
+  if (phase === "start" && !$("play").disabled) { if (fresh) load(today()); const kept = saved(); $("who").hidden = !!playedToday(); $("play").textContent = playedToday() ? "See today's result" : kept ? `Back to prompt ${kept.round + 1}` : "Start the run"; }
+}
+setInterval(tellTime, 1000);
+// everyone's scores today as a smooth hill, gold up to your score. It waits for a few players, so one run can't look like a trend.
+const CROWD = 5, STEPS = 56;
+function showCurve() {
+  const scores = counts && counts.scores, top = PER_DAY * 100; $("crowd").hidden = !scores; if (!scores) return; // an older sheet script doesn't send them
+  const all = Object.entries(scores).map(([s, n]) => [+s, n]), total = all.reduce((a, [, n]) => a + n, 0), ready = total >= CROWD;
+  $("curve").hidden = document.querySelector(".axis").hidden = !ready;
+  $("crowdSize").textContent = ready ? `${total} so far` : "";
+  if (!ready) { $("crowdNote").textContent = `The score curve appears once ${CROWD} people have finished. ${total} so far.`; return; }
+  const height = Array.from({ length: STEPS }, (_, i) => { const x = (i + .5) / STEPS * top; return all.reduce((a, [s, n]) => a + n * Math.exp(-(((x - s) / 48) ** 2) / 2), 0); }), peak = Math.max(...height);
+  const bars = height.map((h, i) => { const b = make("i", (i + .5) / STEPS * top <= points ? "under" : ""); b.style.setProperty("--h", Math.round(h / peak * 35) * 4 + 4 + "px"); b.style.animationDelay = i * .008 + "s"; return b; });
+  $("hill").replaceChildren(...bars);
+  const at = points / top * 100; $("you").style.left = at + "%"; $("you").style.setProperty("--shift", at < 12 ? "0%" : at > 88 ? "-100%" : "-50%"); $("you").firstElementChild.textContent = `You ${points}`;
+  const below = all.reduce((a, [s, n]) => a + (s < points ? n : 0), 0), others = total - (own(scores, String(points)) ? 1 : 0), beat = Math.min(99, Math.round(below / others * 100));
+  $("crowdNote").textContent = below === others ? "Top score so far today." : beat ? `You beat ${beat}% of today's players.` : "Tough crowd today.";
+  $("curve").setAttribute("aria-label", `${total} players today. You scored ${points}. ${$("crowdNote").textContent}`);
+}
+// ---------- leaderboard ----------
+const NAME = "brunillion-name";
+const playerName = () => $("name").value.replace(/\s+/g, " ").trim();
+try { $("name").value = localStorage.getItem(NAME) || ""; } catch {}
+$("name").oninput = () => { try { localStorage.setItem(NAME, playerName()); } catch {} };
+$("name").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("name").blur(); $("play").click(); } };
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function showBoard() {
+  const top = counts && counts.top && counts.top.filter(([name]) => name), mine = playedToday(); /* only runners who gave a name are listed; an older sheet script doesn't send the leaderboard */
+  const waiting = !counts && !offline; $("board").hidden = $("boardOpen").hidden = !top && !waiting; $("endBoard").hidden = !top;
+  if (waiting) ["board", "allRunners"].forEach(id => {
+    $(id).querySelector(".runners").replaceChildren(...[1, 2, 3, 4, 5].map(i => { const row = make("li", "blank"); row.append(make("span", "", i + "."), make("span", "", "..."), make("span", "", "... pts")); return row; }));
+    $(id).querySelector(".runnersNote").textContent = "Loading runners";
+  });
+  if (!top) return;
+  const all = Object.entries(counts.scores).map(([s, n]) => [+s, n]), total = all.reduce((a, [, n]) => a + n, 0);
+  const place = score => 1 + all.reduce((a, [s, n]) => a + (s > score ? n : 0), 0), listed = score => 1 + top.filter(([, s]) => s > score).length; /* equal scores share a place; the list counts named runners only */
+  const me = mine ? top.findIndex(([name, score]) => score === mine.points && name === (mine.name || "")) : -1;
+  [["board", 5], ["endBoard", 5], ["allRunners", top.length]].forEach(([id, n]) => {
+    $(id).querySelector(".runners").replaceChildren(...top.slice(0, n).map(([name, score], i) => {
+      const row = make("li", i === me ? "me" : ""); row.append(make("span", "", listed(score) + "."), make("span", "", name), make("span", "", `${score} pts`)); return row;
+    }));
+    $(id).querySelector(".runnersNote").textContent = !total ? "No runners yet today." : `${total} ${total === 1 ? "runner" : "runners"} today` + (mine ? `. You're ${nth(place(mine.points))}.` : "");
+  });
+  $("boardMore").hidden = $("endMore").hidden = top.length <= 5;
+}
+$("boardOpen").onclick = $("boardMore").onclick = $("endMore").onclick = () => { sfx.click(); $("allRunners").showModal(); $("allRunners").scrollTop = 0; learn(); };
+$("allClose").onclick = () => $("allRunners").close();
+$("allRunners").onclick = e => { if (e.target === $("allRunners")) $("allRunners").close(); }; // a click outside the box
+
+// ---------- suggest a prompt: the idea, then whether to credit them, then their name ----------
+let idea = null; // typed but not sent yet; it goes when the last question is answered or the box is closed
+const ideaStep = id => ["ideaAsk", "ideaCredit", "ideaWho", "ideaDone"].forEach(s => $(s).hidden = s !== id);
+function sendIdea(credit) {
+  if (!idea) return;
+  writeQueue([...readQueue(), { id: newId(), type: "Prompt idea", prompt: idea, credit: credit || "" }]); idea = null; sendFeedback();
+}
+$("ideaOpen").onclick = () => { sfx.click(); idea = null; $("ideaText").value = ""; ideaStep("ideaAsk"); $("idea").showModal(); $("ideaText").focus(); };
+$("ideaAsk").onsubmit = e => { e.preventDefault(); const text = $("ideaText").value.replace(/\s+/g, " ").trim(); if (!text) return; /* an empty box does nothing, with no warning */ idea = text; ideaStep("ideaCredit"); $("ideaYes").focus(); };
+$("ideaYes").onclick = () => { $("ideaName").value = playerName(); ideaStep("ideaWho"); $("ideaName").focus(); };
+$("ideaNo").onclick = () => { sendIdea(""); ideaStep("ideaDone"); $("ideaClose").focus(); };
+$("ideaWho").onsubmit = e => { e.preventDefault(); const name = $("ideaName").value.replace(/\s+/g, " ").trim(); if (!name) return; sendIdea(name); ideaStep("ideaDone"); $("ideaClose").focus(); };
+$("ideaCancel").onclick = $("ideaClose").onclick = () => $("idea").close();
+$("idea").onclick = e => { if (e.target === $("idea")) $("idea").close(); };
+$("idea").addEventListener("close", () => sendIdea("")); // closed before the credit question was answered: still sent, uncredited
+
+// how many of today's players gave each answer; it's blank until at least two have finished
+function showShares() {
+  showCurve(); showBoard();
+  [...$("recap").children].forEach((d, i) => {
+    const p = PROMPTS[i], tally = counts ? own(counts.today, p.q) : 0, total = Object.values(tally || {}).reduce((a, n) => a + n, 0);
+    const portion = n => { const pc = n / total * 100; return total < 20 ? `${n} of ${total}` : pc < 1 ? "under 1%" : `${Math.round(pc)}%`; };
+    const mine = own(tally, log[i].said), out = log[i].name === "Out of time";
+    d.querySelector(".share").textContent = total < 2 || !mine ? "" : `${portion(mine).replace(/^u/, "U")} players ${out ? "ran out of time" : "said this"}`.replace(/% players/, "% of players");
+    d.querySelector(".all").replaceChildren(...TIERS.map((t, k) => {
+      const row = make("p"), every = p.answers.filter(a => a.tier === k), names = every.length > 80 ? every.filter((a, j) => j < 60 || own(tally, a.name) || a.name === log[i].said) : every; row.style.setProperty("--c", t.color);
+      row.append(make("b", "", `${t.name} ${t.pts}`), names.map(a => total >= 2 && own(tally, a.name) ? `${a.name} (${portion(own(tally, a.name))})` : a.name).join(", ") + (names.length < every.length ? `, and ${every.length - names.length} more` : ""));
+      return names.length ? row : "";
+    }).filter(Boolean));
+  });
+}
+const shareText = () => `BRUNILLION ${points}/${PER_DAY * 100}\nBruno got to ${floorName() === "Roof" ? "the roof" : floorName()}\n${log.slice(0, PER_DAY).map(l => SQUARE[l.name] || "\u2B1B").join("")}`;
+
+function reset() {
+  clearTimeout(popTimer); $("pop").classList.remove("on", "leaving"); $("game").classList.remove("jolt"); hush(); counting = null; load(today()); finished = null; try { localStorage.removeItem(KEEP); localStorage.removeItem(DONE); } catch {}
+  const top = () => { points = round = y = 0; log = []; dirt = []; fx = []; move = run = null; $("tag").hidden = true; cam = null; bruno.x = null; bruno.wave = 0; ready(); $("fade").classList.remove("on"); };
+  if (y > 0 && !calm) { setPhase("dig"); log.length || log.push({ pts: 0 }); move = run = null; $("tag").hidden = true; $("fade").classList.add("on"); popTimer = setTimeout(top, 320); } else top();
+}
+
+// ---------- test drawer: only when the address ends in ?test ----------
+$("toolsToggle").onclick = () => { $("tests").hidden = !$("tests").hidden; $("toolsToggle").setAttribute("aria-expanded", !$("tests").hidden); };
+const test = (text, fn, color, tier) => { const e = document.createElement("button"); e.textContent = text; e.onclick = fn; if (color) e.style.setProperty("--c", color); if (tier) e.dataset.tier = 1; $("tests").append(e); return e; };
+TIERS.forEach(t => test(`${t.name} +${t.pts}`, () => finish(t), t.color, true));
+const pauseBtn = test("Pause timer", () => { paused = !paused; pauseBtn.textContent = paused ? "Resume timer" : "Pause timer"; });
+test("Missed answers", () => {
+  const rows = Object.entries(readMisses()).sort((a, z) => z[1] - a[1]);
+  $("missList").replaceChildren(...(rows.length ? rows.map(([k, n]) => Object.assign(document.createElement("div"), { textContent: `${k} (${n})` })) : ["None yet."]));
+  $("missed").showModal();
+});
+test("Run out of time", () => { if (phase === "ask") clock = .05; });
+test("Reset", reset);
+$("missClose").onclick = () => $("missed").close();
+$("missClear").onclick = () => { try { localStorage.removeItem("brunillion-missed"); } catch {} $("missed").close(); };
+
+$("sound").onclick = () => { wake(); setMuted(!muted); if (!muted) sfx.click(); };
+setMuted(muted);
+// The Naked Donut Run: off come the shirt and jeans, then we cut to the SciLi's roof.
+function ripClothes() {
+  const x = bruno.x, q = bruno.y - 26;
+  bruno.dressed = false; bruno.wave = performance.now() + 1500; sfx.rip(); shake = 8;
+  fx.push({ img: TORN[0], x: x - 12, y: q - 6, vx: -95, vy: -120, g: 190, life: 2.2 }, { img: TORN[1], x: x, y: q + 6, vx: 100, vy: -95, g: 190, life: 2.2 });
+  for (let k = 0; k < 46; k++) fx.push({ x: x + any(12), y: q + any(12), vx: any(130), vy: -30 - Math.random() * 120, g: 170, life: .9 + Math.random() * .8, s: 2 + Math.random() * 3 | 0, c: (k % 2 ? SHIRT : JEANS)[1 + Math.random() * 3 | 0] });
+}
+$("play").onclick = () => {
+  wake(); sfx.click(); $("play").disabled = true; load(today());
+  const enter = () => { document.body.classList.add("playing"); $("start").hidden = true; $("game").hidden = false; $("toolsToggle").hidden = !TESTING; bruno.show = false; bruno.dressed = false; fx = []; cam = null; bruno.x = null; bruno.y = 0; };
+  if (playedToday()) { enter(); showResult(playedToday()); return; }
+  const cue = calm ? 0 : 620, cutAt = calm ? 0 : 2250;
+  if (calm) bruno.dressed = false;
+  else { $("start").classList.add("gone"); bruno.show = true; bruno.strain = performance.now() + cue; sfx.strain(cue / 1000); setTimeout(ripClothes, cue); }
+  setTimeout(() => $("fade").classList.add("on"), cutAt);
+  setTimeout(() => {
+    enter(); const kept = saved(); kept ? resume(kept) : reset(); $("fade").classList.remove("on");
+  }, cutAt + (calm ? 0 : 320));
+};
+$("again").onclick = () => { if (today() !== day) reset(); };
+tellTime(); showBoard();
+$("next").onclick = next;
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(shareText()); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Couldn't copy"; } };
+$("answer").oninput = () => { $("say").className = ""; $("say").textContent = ""; };
+$("form").onsubmit = e => { e.preventDefault(); wake(); submit($("answer").value); };
+addEventListener("resize", resize);
+// on a phone, keep the answer bar just above the keyboard
+if (window.visualViewport) visualViewport.addEventListener("resize", () => document.documentElement.style.setProperty("--kb", Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + "px"));
+resize(); requestAnimationFrame(frame);
+// Bruno points out the Suggest button, for these two days only
+if (["2026-12-17", "2026-12-18"].includes(dateOf(today()))) {
+  const e = $("psst"); e.hidden = false;
+  setTimeout(() => e.classList.add("on"), 1600); setTimeout(() => e.classList.remove("on"), 4800); setTimeout(() => e.hidden = true, 5100);
+}
+</script>
+</body>
+</html>
