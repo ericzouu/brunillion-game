@@ -3,7 +3,6 @@
  *  - Feedback: answers in the wrong category, and correct answers the game rejected,
  *    with the leaderboard name if the player typed one.
  *  - Answers: how many players gave each answer, per day. The game reads this to show and set rarity.
- *  - Ideas: prompts that players suggest, with a name if they asked to be credited.
  *  - Runs: one row per finished run, with the score and the leaderboard name if the player typed one.
  *    To take a name off the leaderboard, clear its Name cell. To take a run off, delete its row.
  *
@@ -30,10 +29,9 @@ const TYPES = {
 };
 
 const ANSWER_HEADERS = ["Date", "Prompt", "Answer", "Players"];
-const IDEA_HEADERS = ["When", "Prompt", "Credit", "Id"];
 const RUN_HEADERS = ["When", "Date", "Score", "Id", "Name"];
 const TOP = 50; // how many runs the leaderboard lists
-// names containing any of these show as anonymous; add your own in lowercase letters
+// names containing any of these are left off the leaderboard; add your own in lowercase letters
 const BLOCKED = ["nigg", "faggot", "kike", "chink", "tranny", "retard", "cunt", "rapist", "hitler", "nazi"];
 
 function doPost(e) {
@@ -41,7 +39,6 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.type === "Run") return reply(addRun(d, lock));
-    if (d.type === "Prompt idea") return reply(addIdea(d, lock));
     // anyone can find this address, so only accept what the game itself sends
     const type = Object.prototype.hasOwnProperty.call(TYPES, d.type) ? TYPES[d.type] : null;
     if (!type || type.current.indexOf(d.current) < 0 || type.suggested.indexOf(d.suggested) < 0 || !d.prompt || !d.answer || !d.id) return reply("ok");
@@ -60,18 +57,6 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
-}
-
-// a prompt a player suggested, and the name to credit if they gave one
-function addIdea(d, lock) {
-  const id = cell(String(d.id || ""), 60), text = typeof d.prompt === "string" ? d.prompt.replace(/\s+/g, " ").trim() : "";
-  if (!id || !text || text.length > 150) return "ok";
-  lock.waitLock(10000);
-  const sheet = tab("Ideas", IDEA_HEADERS), last = sheet.getLastRow(), recent = Math.min(200, last - 1);
-  if (recent > 0 && sheet.getRange(last - recent + 1, 4, recent, 1).getValues().some(function (r) { return String(r[0]) === id; })) return "ok";
-  const credit = playerName(d.credit, 40);
-  sheet.appendRow([new Date(), "'" + text, credit && "'" + credit, id]); // the quote keeps it as plain text
-  return "ok";
 }
 
 // one finished run: add each answer to that day's tally
@@ -100,24 +85,26 @@ function addRun(d, lock) {
   return "ok";
 }
 
-// The game asks for ?date=2026-12-16 and gets that day's tally and scores so far, plus the total from every day before it.
-// "ideas" tells the game it can show the Suggest a prompt button.
+// The game asks for ?date=2026-12-16&prompts=["Name a Brown library",...] and gets that day's tally and scores so far, plus
+// the total from every day before it for those prompts. All prompts together would soon be too big to cache or to send.
 // "top" is the leaderboard: [name, score] pairs, best first, and whoever got there first wins a tie.
 // "past" doesn't change during a day, so everyone who plays that day is scored the same way.
 function doGet(e) {
-  const date = String((e && e.parameter && e.parameter.date) || "");
+  const ask = (e && e.parameter) || {}, date = String(ask.date || "");
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return reply(JSON.stringify({ v: 1, past: {}, today: {} }));
-  const cache = CacheService.getScriptCache();
-  let today = cache.get("today " + date), past = cache.get("past " + date);
+  let prompts = null; try { prompts = JSON.parse(ask.prompts); } catch (err) {} // a page opened before the game asked by prompt gets them all
+  if (!Array.isArray(prompts)) prompts = null;
+  const cache = CacheService.getScriptCache(), pastKey = "past " + date + " " + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(prompts), Utilities.Charset.UTF_8));
+  let today = cache.get("today " + date), past = cache.get(pastKey);
   if (!today || !past) {
     const now = {}, before = {};
     readAnswers(tab("Answers", ANSWER_HEADERS)).forEach(function (r) {
       const into = r[0] === date ? now : r[0] < date ? before : null;
-      if (!into) return;
+      if (!into || into === before && prompts && prompts.indexOf(r[1]) < 0) return;
       const p = into[r[1]] || (into[r[1]] = {}); p[r[2]] = (p[r[2]] || 0) + r[3];
     });
     today = JSON.stringify(now); past = JSON.stringify(before);
-    try { cache.put("today " + date, today, 30); cache.put("past " + date, past, 600); } catch (err) {} // too big to cache is fine
+    try { cache.put("today " + date, today, 30); cache.put(pastKey, past, 600); } catch (err) {} // too big to cache is fine
   }
   let scores = cache.get("scores " + date), top = cache.get("top " + date);
   if (!scores || !top) {
@@ -130,14 +117,14 @@ function doGet(e) {
     scores = JSON.stringify(tally); top = JSON.stringify(list.slice(0, TOP));
     cache.put("scores " + date, scores, 30); cache.put("top " + date, top, 30);
   }
-  return reply('{"v":1,"past":' + past + ',"today":' + today + ',"scores":' + scores + ',"top":' + top + ',"ideas":1}'); // ideas: this script can save suggested prompts
+  return reply('{"v":1,"past":' + past + ',"today":' + today + ',"scores":' + scores + ',"top":' + top + "}");
 }
 
-// what a player typed as their leaderboard name, made safe to show and to keep in a sheet; "" means anonymous
-function playerName(value, max) {
+// what a player typed as their leaderboard name, made safe to show and to keep in a sheet; "" means no name
+function playerName(value) {
   const text = (typeof value === "string" || typeof value === "number" ? String(value) : "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "").replace(/\s+/g, " ").replace(/^[\s=+\-@']+/, "");
   const letters = text.toLowerCase().replace(/[013457@$!]/g, function (c) { return { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", "@": "a", $: "s", "!": "i" }[c]; }).replace(/[^a-z]/g, "");
-  return BLOCKED.some(function (w) { return letters.indexOf(w) >= 0; }) ? "" : Array.from(text).slice(0, max || 16).join("").trim();
+  return BLOCKED.some(function (w) { return letters.indexOf(w) >= 0; }) ? "" : Array.from(text).slice(0, 16).join("").trim();
 }
 
 function tab(name, headers) {
