@@ -19,6 +19,9 @@
  *     Then copy the web app address (it ends in /exec).
  *  5. Paste it into FEEDBACK_URL near the top of the script in index.html.
  *
+ * To let the review task read new feedback and ideas (optional): Project Settings > Script properties > Add script property,
+ * with the name REVIEW_KEY and a long random value. Without it, nobody can read them through this address.
+ *
  * After editing this file, use Deploy > Manage deployments > Edit > New version,
  * which keeps the same address.
  */
@@ -42,6 +45,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.type === "Run") return reply(addRun(d, lock));
     if (d.type === "Prompt idea") return reply(addIdea(d, lock));
+    if (d.type === "Review") return reply(review(d));
     // anyone can find this address, so only accept what the game itself sends
     const type = Object.prototype.hasOwnProperty.call(TYPES, d.type) ? TYPES[d.type] : null;
     if (!type || type.current.indexOf(d.current) < 0 || type.suggested.indexOf(d.suggested) < 0 || !d.prompt || !d.answer || !d.id) return reply("ok");
@@ -73,6 +77,19 @@ function addIdea(d, lock) {
   const row = { When: new Date(), Prompt: "'" + text, Id: id }; // the quote keeps it as plain text
   sheet.appendRow(heads.map(function (h) { return row[h] || ""; }));
   return "ok";
+}
+
+// feedback and ideas newer than the times given, for the review task. Names and emails are left out.
+function review(d) {
+  const key = PropertiesService.getScriptProperties().getProperty("REVIEW_KEY");
+  if (!key || key.length < 20 || d.key !== key) return "no";
+  const since = function (name, headers, columns, after) {
+    const sheet = tab(name, headers), n = sheet.getLastRow() - 1; if (n < 1) return [];
+    const heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0], at = columns.map(function (c) { return heads.indexOf(c); });
+    return sheet.getRange(2, 1, n, heads.length).getValues().filter(function (r) { return r[0] instanceof Date && r[0].getTime() > (Number(after) || 0); }).slice(0, 300) // oldest first; the rest come next time
+      .map(function (r) { return [r[0].getTime()].concat(at.map(function (i) { return String(r[i]); })); });
+  };
+  return JSON.stringify({ v: 1, feedback: since("Feedback", HEADERS, ["Type", "Prompt", "Answer", "Current category", "Suggested category"], d.feedback), ideas: since("Ideas", IDEA_HEADERS, ["Prompt"], d.ideas) });
 }
 
 // one finished run: add each answer to that day's tally
