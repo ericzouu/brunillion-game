@@ -3,6 +3,7 @@
  *  - Feedback: answers in the wrong category, and correct answers the game rejected,
  *    with the leaderboard name if the player typed one.
  *  - Answers: how many players gave each answer, per day. The game reads this to show and set rarity.
+ *  - Ideas: prompts that players suggest. No names are kept with them.
  *  - Runs: one row per finished run, with the score and the leaderboard name if the player typed one.
  *    To take a name off the leaderboard, clear its Name cell. To take a run off, delete its row.
  *
@@ -29,6 +30,7 @@ const TYPES = {
 };
 
 const ANSWER_HEADERS = ["Date", "Prompt", "Answer", "Players"];
+const IDEA_HEADERS = ["When", "Prompt", "Id"];
 const RUN_HEADERS = ["When", "Date", "Score", "Id", "Name"];
 const TOP = 50; // how many runs the leaderboard lists
 // names containing any of these are left off the leaderboard; add your own in lowercase letters
@@ -39,6 +41,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.type === "Run") return reply(addRun(d, lock));
+    if (d.type === "Prompt idea") return reply(addIdea(d, lock));
     // anyone can find this address, so only accept what the game itself sends
     const type = Object.prototype.hasOwnProperty.call(TYPES, d.type) ? TYPES[d.type] : null;
     if (!type || type.current.indexOf(d.current) < 0 || type.suggested.indexOf(d.suggested) < 0 || !d.prompt || !d.answer || !d.id) return reply("ok");
@@ -57,6 +60,19 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// a prompt a player suggested
+function addIdea(d, lock) {
+  const id = String(d.id || "").slice(0, 60), text = typeof d.prompt === "string" ? d.prompt.replace(/\s+/g, " ").trim() : "";
+  if (!/^[\w.-]+$/.test(id) || !text || text.length > 150) return "ok";
+  lock.waitLock(10000);
+  const sheet = tab("Ideas", IDEA_HEADERS), last = sheet.getLastRow(), recent = Math.min(200, last - 1);
+  const heads = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]; // by heading: an Ideas tab from before also has a Credit column, which stays blank
+  if (recent > 0 && sheet.getRange(last - recent + 1, heads.indexOf("Id") + 1, recent, 1).getValues().some(function (r) { return String(r[0]) === id; })) return "ok";
+  const row = { When: new Date(), Prompt: "'" + text, Id: id }; // the quote keeps it as plain text
+  sheet.appendRow(heads.map(function (h) { return row[h] || ""; }));
+  return "ok";
 }
 
 // one finished run: add each answer to that day's tally
@@ -88,6 +104,7 @@ function addRun(d, lock) {
 // The game asks for ?date=2026-12-16&prompts=["Name a Brown library",...] and gets that day's tally and scores so far, plus
 // the total from every day before it for those prompts. All prompts together would soon be too big to cache or to send.
 // "top" is the leaderboard: [name, score] pairs, best first, and whoever got there first wins a tie.
+// "ideas" tells the game this script can save suggested prompts.
 // "past" doesn't change during a day, so everyone who plays that day is scored the same way.
 function doGet(e) {
   const ask = (e && e.parameter) || {}, date = String(ask.date || "");
@@ -117,7 +134,7 @@ function doGet(e) {
     scores = JSON.stringify(tally); top = JSON.stringify(list.slice(0, TOP));
     cache.put("scores " + date, scores, 30); cache.put("top " + date, top, 30);
   }
-  return reply('{"v":1,"past":' + past + ',"today":' + today + ',"scores":' + scores + ',"top":' + top + "}");
+  return reply('{"v":1,"past":' + past + ',"today":' + today + ',"scores":' + scores + ',"top":' + top + ',"ideas":1}');
 }
 
 // what a player typed as their leaderboard name, made safe to show and to keep in a sheet; "" means no name

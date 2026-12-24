@@ -28,7 +28,7 @@ The whole game is one HTML file with no framework and no build step.
 
 - **Prompts:** these come from a separate private repo, `brunillion-bank`. `vercel.json` sends `/api/today` there, and it only returns the current day. No answers are kept in this repo.
 - **Rarity:** each answer starts with a guessed tier. Once a prompt has enough answers from real players, their answers set the first four tiers. The 100 point answer is always chosen by hand.
-- **Leaderboard and feedback:** both are stored in a Google Sheet, through the script in `feedback-sheet.gs`.
+- **Leaderboard, feedback and suggested prompts:** these are stored in a Google Sheet, through the script in `feedback-sheet.gs`.
 
 ## Files
 
@@ -36,7 +36,7 @@ The whole game is one HTML file with no framework and no build step.
 |---|---|
 | `index.html` | The game: page, styles, artwork, sound and logic |
 | `rumble-art.js` | Draws the rat on the greyed-out Ratty Rumble button |
-| `feedback-sheet.gs` | Google Apps Script for the leaderboard, answer counts and feedback |
+| `feedback-sheet.gs` | Google Apps Script for the leaderboard, answer counts, feedback and suggested prompts |
 | `vercel.json` | Forwards `/api/today` to the question bank |
 | `preview.png` | The picture shown when someone shares a link |
 
