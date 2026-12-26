@@ -545,12 +545,15 @@ const ENOUGH = 40;                                  // answers needed before rea
 const SHARES = [.12, .05, .02, .007, 0];            // the smallest share of answers for each tier, common to rarest
 const GUESSES = [.18, .08, .03, .012, .003];        // roughly what each tier's answers get, which counts as 50 made-up answers
 const own = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : 0;
+// answers are counted under the prompt's exact words, so one that has been reworded also looks up its old wording
+const wordings = p => p.was ? [p.q, ...p.was.split("|")] : [p.q];
+const given = (from, p) => { const sum = {}; for (const q of wordings(p)) for (const [a, n] of Object.entries(own(from, q) || {})) sum[a] = own(sum, a) + n; return sum; };
 let counts = null, offline = !FEEDBACK_URL; // offline: the last try to load them failed
 async function learn() {
   if (!FEEDBACK_URL) return;
   const n = day;
   try {
-    const got = await (await fetch(`${FEEDBACK_URL}?date=${dateOf(n)}&prompts=${encodeURIComponent(JSON.stringify(PROMPTS.map(p => p.q)))}`)).json();
+    const got = await (await fetch(`${FEEDBACK_URL}?date=${dateOf(n)}&prompts=${encodeURIComponent(JSON.stringify(PROMPTS.flatMap(wordings)))}`)).json();
     if (got.v !== 1 || n !== day) return;
     counts = got; offline = false; showBoard(); setRarity(); sendIdeas();
     if (phase === "over") showShares();
@@ -558,7 +561,7 @@ async function learn() {
 }
 function setRarity() {
   for (const p of PROMPTS) if (!p.scored) { // a prompt answered on this visit keeps the rarity it was scored with
-    const past = own(counts.past, p.q), total = p.answers.reduce((sum, a) => sum + own(past, a.name), 0);
+    const past = given(counts.past, p), total = p.answers.reduce((sum, a) => sum + own(past, a.name), 0);
     // each prompt has one top answer, set in the bank: real numbers move the others between the first four tiers only
     for (const a of p.answers) a.tier = total < ENOUGH || a.guess === 4 ? a.guess : Math.min(3, SHARES.findIndex(s => (50 * GUESSES[a.guess] + own(past, a.name)) / (50 + total) >= s));
   }
@@ -1678,7 +1681,7 @@ $("allRunners").onclick = e => { if (e.target === $("allRunners")) $("allRunners
 function showShares() {
   showCurve(); showBoard();
   [...$("recap").children].forEach((d, i) => {
-    const p = PROMPTS[i], tally = counts ? own(counts.today, p.q) : 0, total = Object.values(tally || {}).reduce((a, n) => a + n, 0);
+    const p = PROMPTS[i], tally = counts ? given(counts.today, p) : 0, total = Object.values(tally || {}).reduce((a, n) => a + n, 0);
     const portion = n => { const pc = n / total * 100; return total < 20 ? `${n} of ${total}` : pc < 1 ? "under 1%" : `${Math.round(pc)}%`; };
     const mine = own(tally, log[i].said), out = log[i].name === "Out of time";
     d.querySelector(".share").textContent = total < 2 || !mine ? "" : `${portion(mine).replace(/^u/, "U")} players ${out ? "ran out of time" : "said this"}`.replace(/% players/, "% of players");
