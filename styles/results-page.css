@@ -1,0 +1,407 @@
+/* The page at the end of a run. */
+
+#results-page {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow-y: auto;
+  background: rgba(6, 24, 22, 0.95);
+}
+
+.results-content {
+  width: min(600px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: max(40px, 7vh) 0 60px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 38px 0 16px;
+}
+
+.section-heading i {
+  font-size: 18px;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  color: var(--moss);
+}
+
+/* a dashed line, up to the right edge */
+.section-heading::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed var(--fern);
+}
+
+/* ---- the score and its rank ---- */
+
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 44px; /* clear of the sound button */
+}
+
+.results-heading .label {
+  font-size: 18px;
+}
+
+.final-score {
+  margin-top: 22px;
+  line-height: 0.8;
+}
+
+#final-points {
+  font-size: 108px;
+  font-weight: 400;
+  text-shadow: 0 0 26px rgba(255, 225, 180, 0.5);
+}
+
+#max-points {
+  margin-left: 12px;
+  font-size: 26px;
+  color: var(--mint);
+}
+
+#rank {
+  margin: 20px 0 0;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--gold);
+}
+
+#rank-note {
+  margin: 6px 0 0;
+  color: var(--mint-light);
+}
+
+/* ---- the name for the leaderboard ---- */
+
+#name-form {
+  margin: 26px 0 0;
+  padding: 18px 20px 14px;
+  background: var(--pine-dark);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+#name-form label {
+  display: block;
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+#name-form div {
+  display: flex;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+#name-input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px 2px;
+  outline: 0;
+  background: var(--night);
+  caret-color: var(--coral);
+  font-size: 26px;
+  box-shadow: inset 0 0 0 2px var(--moss);
+}
+
+#name-input:focus {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+#name-input::placeholder {
+  color: var(--moss);
+}
+
+#name-form div button {
+  height: 50px;
+  padding: 0 20px 2px;
+  background: var(--red);
+  font-size: 23px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+}
+
+#name-form div button:hover {
+  background: var(--red-light);
+}
+
+#name-form button:active {
+  transform: translateY(3px);
+}
+
+#name-decline {
+  margin-top: 10px;
+  padding: 2px 0;
+  font-size: 20px;
+}
+
+#name-confirmation {
+  margin: 20px 0 0;
+  color: var(--gold);
+}
+
+/* ---- the run log: a line for each prompt, longer if the answer was rarer ---- */
+
+#run-log {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  height: 250px;
+  padding: 0 0 34px;
+  background: repeating-linear-gradient(transparent 0 52px, #1d4a44 52px 54px);
+  border-top: 2px solid var(--fern);
+}
+
+.lane {
+  position: relative;
+}
+
+.lane span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -32px;
+  text-align: center;
+  font-size: 20px;
+  color: var(--moss);
+}
+
+.lane i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: calc(var(--depth) * 0.86);
+  background: linear-gradient(transparent, var(--tier-color));
+  animation: fall 0.7s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+}
+
+.lane b {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+  padding: 1px 8px 3px;
+  font-size: 21px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--night);
+  background: var(--tier-color);
+  box-shadow: 0 0 16px var(--tier-color);
+}
+
+@keyframes fall {
+  from {
+    height: 0;
+  }
+}
+
+/* ---- the score curve: everyone's scores today, gold up to the player's ---- */
+
+#curve {
+  position: relative;
+  height: 150px;
+  margin-top: 44px;
+  border-bottom: 2px solid var(--fern);
+}
+
+#curve-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+#curve-bars i {
+  flex: 1;
+  height: var(--height);
+  background: #1f5a51;
+  border-top: 4px solid var(--moss);
+  transform-origin: bottom;
+  animation: grow 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+#curve-bars .below {
+  background: #8a6a1c;
+  border-color: var(--gold);
+}
+
+#curve-marker {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--cream);
+  box-shadow: 0 0 12px rgba(255, 243, 220, 0.8);
+}
+
+#curve-marker b {
+  position: absolute;
+  left: 2px;
+  bottom: 100%;
+  transform: translateX(var(--shift));
+  padding: 1px 10px 3px;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--night);
+  background: var(--cream);
+}
+
+#curve-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 18px;
+  color: var(--moss);
+}
+
+#score-curve-note {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 23px;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* ---- the leaderboard. Its list is styled in leaderboard.css ---- */
+
+#results-leaderboard-more {
+  display: block;
+  margin: 12px 0 0;
+  padding: 6px;
+  font-size: 20px;
+}
+
+/* ---- buttons ---- */
+
+.results-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 16px;
+  margin-top: 34px;
+}
+
+.results-buttons .big-button {
+  font-size: 24px;
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+}
+
+#play-again-button {
+  box-shadow:
+    inset 0 0 0 2px var(--moss),
+    0 0 0 3px var(--night);
+}
+
+#next-set-note {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--mint);
+}
+
+/* ---- the recap: each prompt opens to show every answer that would have counted ---- */
+
+#recap details {
+  margin: 0 0 8px;
+  background: var(--pine-dark);
+  border-left: 5px solid var(--tier-color);
+}
+
+#recap summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 14px;
+  padding: 10px 16px 12px;
+  list-style: none;
+}
+
+#recap summary::-webkit-details-marker {
+  display: none;
+}
+
+#recap summary:hover {
+  background: var(--pine);
+}
+
+#recap summary small {
+  grid-column: 1 / -1;
+  font-size: 18px;
+  color: var(--mint);
+}
+
+#recap summary .share {
+  color: var(--moss);
+}
+
+#recap .share:empty {
+  display: none;
+}
+
+#recap summary span,
+#recap summary b {
+  font-size: 27px;
+}
+
+#recap b {
+  font-weight: 400;
+  color: var(--tier-color);
+}
+
+.all-answers {
+  padding: 2px 16px 14px;
+}
+
+.all-answers p {
+  margin: 9px 0 0;
+  font-size: 20px;
+  line-height: 1.2;
+  color: #e8f3ec;
+}
+
+.all-answers b {
+  display: block;
+}
+
+.fine-print {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 18px;
+  color: var(--moss);
+}
+
+/* ---- phones ---- */
+
+@media (max-width: 480px) {
+  .results-content {
+    padding-top: 78px;
+  }
+
+  .results-heading {
+    padding-right: 96px;
+  }
+
+  #final-points {
+    font-size: 92px;
+  }
+
+  .results-buttons {
+    grid-auto-flow: row;
+  }
+}

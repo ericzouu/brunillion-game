@@ -1,0 +1,254 @@
+/* The box to answer in, along the bottom, with its timer and the message above it. */
+
+#answer-bar {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(610px, calc(100% - 24px));
+  animation: rise 0.25s backwards;
+}
+
+.typing #answer-bar {
+  bottom: 14px;
+}
+
+#answer-form {
+  display: flex;
+  gap: 10px;
+}
+
+#answer-form button {
+  width: 80px;
+  height: 58px;
+  padding: 0;
+  background: var(--red);
+  font-size: 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  box-shadow:
+    inset 0 0 0 2px #f0606a,
+    0 0 0 3px var(--night),
+    0 7px 0 var(--red-dark),
+    0 0 18px rgba(200, 32, 47, 0.5);
+}
+
+#answer-form button:hover {
+  background: var(--red-light);
+}
+
+#answer-form button:active {
+  transform: translateY(3px);
+}
+
+/* ---- the box, with a line under it that gets shorter ---- */
+
+.answer-field {
+  flex: 1;
+  min-width: 0;
+}
+
+#answer-input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 8px 14px;
+  background: rgba(5, 22, 20, 0.97);
+  color: var(--cream);
+  caret-color: var(--coral);
+  font-size: 26px;
+  box-shadow:
+    inset 0 0 0 2px var(--brass-light),
+    0 0 0 3px var(--night);
+}
+
+#answer-input:focus {
+  outline: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    0 0 0 3px var(--night),
+    0 0 20px rgba(244, 181, 40, 0.45);
+}
+
+#answer-input::placeholder {
+  color: var(--moss);
+}
+
+.fuse {
+  height: 4px;
+  margin-top: 6px;
+  background: var(--pine);
+  box-shadow: 0 0 0 2px var(--night);
+}
+
+#fuse {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(244, 181, 40, 0.8);
+}
+
+/* ---- the timer, a jar of honey running out ---- */
+
+.jar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 62px;
+  overflow: hidden;
+  background: var(--pine);
+  box-shadow:
+    inset 0 0 0 3px var(--sand),
+    0 0 0 3px var(--night),
+    0 0 18px rgba(244, 181, 40, 0.45);
+}
+
+/* its lid */
+.jar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 10px;
+  background: var(--red);
+  border-bottom: 3px solid var(--sand);
+}
+
+#honey {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 0;
+  background: var(--gold);
+  border-top: 3px solid #ffe08a;
+}
+
+#seconds-left {
+  position: relative;
+  z-index: 1;
+  margin-top: 9px;
+  font-size: 34px;
+  line-height: 1;
+  text-shadow:
+    0 2px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+}
+
+/* ---- when there isn't much time left ---- */
+
+.low .jar {
+  animation: thump 0.85s ease-out infinite;
+}
+
+.low #honey,
+.low #fuse {
+  background: var(--alarm);
+  border-color: #ff9c8c;
+  box-shadow: 0 0 12px rgba(240, 82, 82, 0.9);
+}
+
+.low #answer-input,
+.low #answer-input:focus {
+  box-shadow:
+    inset 0 0 0 2px var(--alarm),
+    0 0 0 3px var(--night),
+    0 0 22px rgba(240, 82, 82, 0.5);
+}
+
+@keyframes thump {
+  12% {
+    scale: 1.1;
+  }
+  45% {
+    scale: 1;
+  }
+}
+
+/* ---- the message: an answer that isn't on the list, or one we think they meant ---- */
+
+.answer-message-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin: 0 2px 9px;
+}
+
+#answer-message {
+  min-height: 1.15em;
+  margin: 0;
+  font-size: 20px;
+  color: #ffc9bf;
+}
+
+#answer-message:not(:empty) {
+  padding: 4px 10px 5px;
+  background: rgba(10, 36, 33, 0.9);
+}
+
+#answer-message.suggestion {
+  margin: 0 auto 8px;
+  padding: 10px 22px 12px;
+  text-align: center;
+  font-size: 25px;
+  line-height: 1.1;
+  color: var(--cream);
+  background: var(--night);
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+
+.suggestion s {
+  text-decoration: none;
+  color: var(--sage);
+}
+
+.suggestion b {
+  font-weight: 400;
+  color: var(--gold);
+}
+
+.suggestion small {
+  display: block;
+  margin-top: 7px;
+  font-size: 18px;
+  color: var(--mint);
+}
+
+.typing #answer-message.suggestion {
+  margin-bottom: 0;
+  padding: 5px 14px 7px;
+  font-size: 21px;
+}
+
+.typing .suggestion small {
+  margin-top: 2px;
+  font-size: 16px;
+}
+
+/* ---- phones ---- */
+
+@media (max-width: 480px) {
+  #answer-form {
+    gap: 8px;
+  }
+
+  #answer-form button {
+    width: 64px;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    text-indent: 0.08em;
+  }
+
+  .jar {
+    width: 52px;
+  }
+}

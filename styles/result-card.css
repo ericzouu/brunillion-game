@@ -1,0 +1,222 @@
+/* What an answer was worth, and the tag that sinks with Bruno on the way there. */
+
+/* ---- the tag ---- */
+
+#answer-tag {
+  --edge: var(--tier-color);
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 13px 24px;
+  pointer-events: none;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tier-color) 65%, var(--cream));
+  text-shadow: 0 0 14px var(--tier-color);
+}
+
+/* ---- the result ---- */
+
+#result-card {
+  position: absolute;
+  top: 22vh;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#result-card.showing {
+  visibility: visible;
+}
+
+/* it fades as the next prompt rises */
+#result-card.leaving {
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+
+#result-badge {
+  display: block;
+  height: 60px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 14px var(--tier-color));
+}
+
+#result-name {
+  margin-top: 22px;
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+  color: var(--tier-color);
+  text-shadow:
+    0 0 10px color-mix(in srgb, var(--tier-color) 70%, transparent),
+    0 0 34px var(--tier-color);
+}
+
+#result-answer {
+  margin-top: 20px;
+  font-size: 25px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+
+#result-answer:empty {
+  display: none;
+}
+
+#result-points {
+  margin-top: 14px;
+  font-size: 23px;
+  letter-spacing: 0.05em;
+  color: var(--tier-color);
+  text-shadow: 0 0 12px var(--tier-color);
+}
+
+#result-note {
+  margin-top: 18px;
+  font-size: 18px;
+  letter-spacing: 0.13em;
+  color: var(--sage);
+}
+
+#next-button {
+  position: absolute;
+  bottom: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 224px;
+  font-size: 23px;
+  animation: rise 0.3s 0.45s backwards;
+}
+
+#next-button:active {
+  transform: translate(-50%, 2px);
+}
+
+/* ---- the lines slam down one after another, and everything jumps when the elevator stops ---- */
+
+.showing > * {
+  animation: slam 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.showing #result-name {
+  animation-delay: 0.05s;
+}
+
+.showing #result-answer {
+  animation-delay: 0.14s;
+}
+
+.showing #result-points {
+  animation-delay: 0.22s;
+}
+
+.showing #result-note {
+  animation-delay: 0.3s;
+}
+
+.jolt .hud,
+.jolt #answer-tag,
+.jolt #result-card {
+  animation: jolt 0.5s linear;
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes jolt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: 9px 6px;
+  }
+  25% {
+    translate: -8px -4px;
+  }
+  38% {
+    translate: 7px -5px;
+  }
+  50% {
+    translate: -5px 4px;
+  }
+  64% {
+    translate: 4px 2px;
+  }
+  80% {
+    translate: -2px -1px;
+  }
+}
+
+/* ---- small screens ---- */
+
+@media (max-width: 480px), (max-height: 720px) {
+  #result-card {
+    top: max(96px, 15vh);
+  }
+
+  #result-badge {
+    height: 52px;
+  }
+
+  #result-name {
+    margin-top: 16px;
+  }
+
+  #result-answer {
+    margin-top: 14px;
+  }
+
+  #result-points {
+    margin-top: 10px;
+  }
+
+  #result-note {
+    margin-top: 12px;
+  }
+
+  #next-button {
+    bottom: 30px;
+  }
+}
+
+@media (max-width: 480px) {
+  #answer-tag {
+    padding: 11px 16px;
+    font-size: 25px;
+    letter-spacing: 0.04em;
+    text-indent: 0.04em;
+  }
+
+  #result-name {
+    font-size: 37px;
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
+  }
+
+  #result-note {
+    letter-spacing: 0.07em;
+  }
+
+  #next-button {
+    font-size: 25px;
+  }
+}

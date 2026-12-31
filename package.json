@@ -1,0 +1,12 @@
+{
+  "name": "brunillion-game",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node ../brunillion-bank/dev.js .",
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

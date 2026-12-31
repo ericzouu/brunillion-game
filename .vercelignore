@@ -1,0 +1,6 @@
+# These aren't part of the site.
+.prettierrc
+README.md
+feedback-sheet.gs
+package.json
+tests

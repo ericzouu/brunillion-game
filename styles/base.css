@@ -1,0 +1,149 @@
+/* Colors, the browser defaults we change, and the layers that cover the whole window. */
+
+:root {
+  --font: "VT323", ui-monospace, monospace;
+
+  --cream: #fff3dc; /* most text */
+  --sand: #e6c9a0;
+  --gold: #f4b528;
+  --brass: #c9973f; /* the edges of boxes */
+  --brass-light: #d7a447;
+  --coral: #ff8a7a;
+  --alarm: #f05252; /* time is running out */
+  --red: #c8202f;
+  --red-light: #e0303f;
+  --red-dark: #7d1019;
+  --ink: #24150e; /* the brown behind everything */
+
+  /* greens, from light to dark */
+  --mint-light: #cfe7dc;
+  --mint: #a5d3bf; /* labels */
+  --sage: #86ab9e;
+  --moss: #7fae9c; /* fainter text, and the edges of boxes to type in */
+  --fern: #2f6a60; /* lines */
+  --fern-dark: #1d544c;
+  --pine: #123a35;
+  --pine-dark: #0d2c29;
+  --night: #071917; /* outlines, and text on bright colors */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+body {
+  font-family: var(--font);
+  color: var(--cream);
+  font-size: 24px;
+  line-height: 1.15;
+  font-synthesis: none;
+}
+
+button,
+input,
+select {
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- layers, from the back to the front ---- */
+
+/* the sky, the campus and the SciLi */
+#scene {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The title screen and the game. Clicks go through to the scene except on what's inside. */
+.screen {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.screen > * {
+  pointer-events: auto;
+}
+
+/* The part of the window that a phone's keyboard leaves in view. ui/keyboard-fit.js measures it. */
+.typing #game {
+  top: var(--view-top);
+  bottom: var(--keyboard-height);
+}
+
+#bruno {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: block;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 10px rgba(255, 170, 90, 0.6));
+}
+
+#fade {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+#fade.on {
+  opacity: 1;
+}
+
+/* the lines of an old monitor */
+.scan-lines {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgba(36, 16, 8, 0.2) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 62%, rgba(24, 10, 6, 0.38));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
