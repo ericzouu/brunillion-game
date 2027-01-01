@@ -104,6 +104,23 @@ test("an old copy is used right away, and then asked for again a few times", asy
   assert.equal(requests.length, 2);
 });
 
+test("it asks again a few times if nothing comes, because a computer that wakes up isn't online at once", async () => {
+  let isOnline = false;
+  const { stats } = await openStats(() => {
+    if (!isOnline) throw new TypeError("No connection");
+    return numbers(TODAY, 10);
+  });
+  stats.follow(SET);
+  await stats.refresh();
+  assert.ok(stats.failed);
+
+  await pass(3);
+  isOnline = true;
+  await pass(10);
+  assert.equal(stats.counts.date, TODAY);
+  assert.ok(!stats.failed);
+});
+
 test("older numbers never take the place of newer ones", async () => {
   let age = 10;
   const { stats } = await openStats(() => numbers(TODAY, age, { scores: { [age]: 1 } }));

@@ -6,7 +6,7 @@
  */
 export const IN_MEMORY = { willReadFrequently: true };
 
-/** A picture to paint once and copy from. Its drawing context is there already, so `getContext("2d")` gives that one. */
+/** A picture to copy from. Its drawing context is there already, so `getContext("2d")` gives that one. */
 export function createCanvas(width, height) {
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   canvas.getContext("2d", IN_MEMORY);

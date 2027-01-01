@@ -44,12 +44,14 @@ test("takes a word to leave out that's an answer itself", () => {
   assert.equal(find(sky, "halo comet"), "Comet"); // the last one counts
   assert.equal(find(sky, "orb comet"), null);
   assert.equal(find(withAnswers("On; Off", { skip: "comet" }), "comet on"), "On"); // a little word can be one too
+  assert.equal(find(withAnswers("Halos", { skip: "halo" }), "halo a"), null); // only half an answer
 });
 
 test("doesn't mind 'the' or 'a' in front", () => {
   assert.equal(find(withAnswers("The Orb", { skip: "orb" }), "orb"), "The Orb");
   assert.equal(find(withAnswers("Orb"), "an orb"), "Orb");
   assert.equal(find(withAnswers("Orb; An Orb"), "orb"), "Orb"); // unless that's another answer
+  assert.equal(find(withAnswers("A; B"), "a"), "A"); // or nothing would be left
 });
 
 test("takes a code without its space", () => {
@@ -60,9 +62,11 @@ test("takes a code without its space", () => {
 });
 
 test("takes the plural of an answer", () => {
-  const things = withAnswers("Orb; Wish; Pony; Fus; Fuse");
+  const things = withAnswers("Orb; Wish; Box; Hero; Pony; Fus; Fuse");
   assert.equal(find(things, "orbs"), "Orb");
   assert.equal(find(things, "wishes"), "Wish");
+  assert.equal(find(things, "boxes"), "Box");
+  assert.equal(find(things, "heroes"), "Hero");
   assert.equal(find(things, "ponies"), "Pony");
   assert.equal(find(things, "fuses"), "Fuse"); // not "Fus"
   assert.equal(find(things, "fuss"), null);
@@ -76,6 +80,7 @@ test("takes numbers and streets written another way", () => {
   assert.equal(find(comets, "5th comet"), "Fifth Comet");
   assert.equal(find(comets, "comet"), "Comet I");
   assert.equal(find(withAnswers("Moon Street"), "moon st"), "Moon Street");
+  assert.equal(find(withAnswers("Moon Avenue"), "moon ave"), "Moon Avenue");
 });
 
 test("forgives more typos in longer names, and none in very short ones", () => {

@@ -114,6 +114,4 @@ Browsers keep the files in `fonts` for a year, and the icons for a month. If you
 
 ## Ratty Rumble
 
-This multiplayer mode is planned for next semester. It lives on the `ratty-rumble` branch, which should stay out of `main` until launch.
-
-Merging the branch deletes `rumble-art.js`, because `main` no longer has that file. Ratty Rumble needs it, so put it back afterwards.
+This multiplayer mode is planned for next semester. It lives on the `ratty-rumble` branch, which should stay out of `main` until launch. The README there says how to launch it.

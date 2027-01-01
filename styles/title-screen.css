@@ -23,6 +23,7 @@
   right: 0;
   padding: 0 16px;
   text-align: center;
+  pointer-events: none; /* in a low window it lies over the sound button */
 }
 
 .title h1 {

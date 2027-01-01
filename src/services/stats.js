@@ -18,7 +18,7 @@ const ASK_AGAIN_AFTER = 5000; // asking for an old copy gets a new one made, and
  * The newest numbers that have arrived, or null. An older version of the sheet's script leaves out `scores`,
  * `top` and `ideas`.
  *   at            when they were counted, in ms
- *   today, past   { wording: { answer: players } }, for today and for all the days before
+ *   today, past   { wording: { answer: players } }, for today and for the days before
  *   scores        { score: players }
  *   top           [[name, score], ...], best first
  *   ideas         true if the sheet can save prompt ideas
@@ -42,13 +42,13 @@ export function follow(newSet) {
   counts = null;
 }
 
-/** Gets newer numbers. While the copy is old, it asks a few more times. */
+/** Gets newer numbers. If the copy is old or nothing comes, it asks a few more times. */
 export async function refresh(moreTries = 3) {
   if (!set) return;
   const asked = set;
   const data = (await askServer(asked)) ?? (await askSheet(asked));
   use(data, asked);
-  const isOld = data && now() - data.at > OLD;
+  const isOld = !data || now() - data.at > OLD;
   if (isOld && moreTries) setTimeout(refresh, ASK_AGAIN_AFTER, moreTries - 1);
 }
 

@@ -23,10 +23,16 @@ export function setMuted(value) {
 }
 
 /** Turns the sound on. Call this when the player clicks or presses something. */
-export function wake() {
+export async function wake() {
   if (!window.AudioContext) return; // some browsers can't make sound, and the game works without
-  if (!audio) createAudio();
-  if (audio.state !== "running") audio.resume(); // iPhones interrupt it for phone calls
+  if (!audio) {
+    createAudio();
+  } else if (audio.state === "suspended") {
+    // After a visit to another app, an iPhone can fail to start the sound and still take it for started. Then it only
+    // tries again once the sound has been stopped.
+    await audio.suspend();
+  }
+  if (audio.state !== "running") audio.resume(); // iPhones also interrupt it for phone calls
 }
 
 /** Stops every sound where it is, or lets them go on. */
@@ -64,7 +70,7 @@ function createGain(value) {
  * second counts too.
  */
 export const canPlay = () =>
-  audio && (audio.state === "running" || performance.now() - startedAt < 1000);
+  audio && !paused && (audio.state === "running" || performance.now() - startedAt < 1000);
 
 /** Moves a setting, like a volume or a pitch, smoothly to a new value. `time` is in seconds. */
 export function glide(setting, value, time) {

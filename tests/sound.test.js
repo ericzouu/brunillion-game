@@ -108,6 +108,32 @@ test("the hum and the wind aren't set while the sound is stopped", async () => {
   assert.equal(countInAFrame(), 0);
 });
 
+test("a press brings the sound back if an iPhone couldn't start it after another app", async () => {
+  const { synth, browser } = await openSounds();
+  synth.wake();
+
+  // Safari remembers a start that failed as one that worked, and so it only tries again after a stop
+  let canStart = false;
+  let isMarked = false;
+  let isHeard = false;
+  browser.audio.suspend = () => {
+    isMarked = isHeard = false;
+    browser.audio.state = "suspended";
+  };
+  browser.audio.resume = () => {
+    if (!isMarked) isHeard = canStart;
+    if (isMarked || isHeard) browser.audio.state = "running";
+    isMarked = true;
+  };
+  synth.setPaused(true);
+  synth.setPaused(false);
+  assert.equal(isHeard, false);
+
+  canStart = true;
+  await synth.wake();
+  assert.equal(isHeard, true);
+});
+
 test("the first sounds count, even though the sound takes a moment to start", async () => {
   const { synth, browser, started } = await openSounds();
   synth.wake();
@@ -129,6 +155,14 @@ test("the first sounds after a pause count too", async () => {
   browser.audio.state = "suspended"; // still starting again
   synth.playNote(440, { length: 1 });
   assert.equal(started.length, 1);
+});
+
+test("sounds made in a hidden tab aren't saved up, even if the player left right after the first press", async () => {
+  const { synth, started } = await openSounds();
+  synth.wake();
+  synth.setPaused(true);
+  synth.playNote(440, { length: 1 });
+  assert.equal(started.length, 0);
 });
 
 test("the game goes on without sound in a browser that can't make any", async () => {

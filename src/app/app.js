@@ -88,7 +88,7 @@ export function startApp() {
 
 function connectPage() {
   // Every press wakes the sound. So does Enter in the answer box, because browsers make a click of it.
-  // With `true` this comes before the button's own work, so the press itself is heard.
+  // With `true` this comes before the button's own work, so the first press is heard too.
   addEventListener("click", wake, true);
 
   keyboardFit.init();

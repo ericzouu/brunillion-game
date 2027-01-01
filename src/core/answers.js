@@ -218,6 +218,7 @@ function match(prompt, typed) {
   const nothingElse = typed.some((word) => leftOut.includes(word));
   const itself = nothingElse && typed.filter((word) => byKey.has(word)).at(-1);
   if (itself) return byKey.get(itself);
+  if (nothingElse && typed.some((word) => JOINING_WORDS.has(word))) return null; // "the hall a" is half an answer
 
   if (typed.length > 1) {
     const reordered = byUnorderedKey.get(unorderedKey(typed, prompt.people));
