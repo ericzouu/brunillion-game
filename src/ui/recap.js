@@ -39,14 +39,17 @@ function makeItem(question, { said, pts, color }) {
  */
 export function showAnswers(prompts, log, tallies) {
   [...list.children].forEach((item, i) => {
-    const { said, name: outcome } = log[i];
+    const { said, pts, name: outcome } = log[i];
     const players = tallies[i];
     const shares = sharesOf(players);
     item.querySelector(".share").textContent = describeShare(shares.get(said), outcome);
 
     const isGiven = (name) => players.has(name) || name === said;
     const rows = TIERS.map((tier, index) => {
-      const answers = prompts[i].answers.filter((answer) => answer.tier === index);
+      // the player's own answer stays where it scored, even if its tier has changed since
+      const answers = prompts[i].answers.filter((answer) =>
+        answer.name === said ? tier.pts === pts : answer.tier === index,
+      );
       const names = answers.map(({ name }) => name);
       return makeTier(tier, names, shares, isGiven);
     });

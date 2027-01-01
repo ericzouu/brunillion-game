@@ -27,6 +27,57 @@ test("leaves out filler words and the words a prompt says to skip", () => {
   assert.equal(find(COLORS, "red colour"), "Red"); // a misspelled one too
 });
 
+test("leaves out a misspelled filler word, but not a right word that looks like one", () => {
+  const places = withAnswers("Comet Hall; Halo Library");
+  assert.equal(find(places, "comet hal"), "Comet Hall");
+  assert.equal(find(places, "teh comet"), "Comet Hall");
+  assert.equal(find(places, "halo libary"), "Halo Library");
+  assert.equal(find(places, "cmoet hal"), "Comet Hall"); // with a typo too
+  assert.equal(find(places, "comet hole"), null); // two slips are too many
+  assert.equal(find(withAnswers("Ada Rivers", { people: true }), "hal rivers"), null);
+});
+
+test("takes a word to leave out that's an answer itself", () => {
+  const sky = withAnswers("Comet; Halo", { skip: "comet halo" });
+  assert.equal(find(sky, "the comet"), "Comet");
+  assert.equal(find(sky, "in the comet"), "Comet");
+  assert.equal(find(sky, "halo comet"), "Comet"); // the last one counts
+  assert.equal(find(sky, "orb comet"), null);
+  assert.equal(find(withAnswers("On; Off", { skip: "comet" }), "comet on"), "On"); // a little word can be one too
+});
+
+test("doesn't mind 'the' or 'a' in front", () => {
+  assert.equal(find(withAnswers("The Orb", { skip: "orb" }), "orb"), "The Orb");
+  assert.equal(find(withAnswers("Orb"), "an orb"), "Orb");
+  assert.equal(find(withAnswers("Orb; An Orb"), "orb"), "Orb"); // unless that's another answer
+});
+
+test("takes a code without its space", () => {
+  const codes = withAnswers("ABCD 0100; ABCD 0200", { skip: "abcd" });
+  assert.equal(find(codes, "ABCD0200"), "ABCD 0200");
+  assert.equal(find(codes, "ABCD0300"), null);
+  assert.equal(find(withAnswers("XY 0100|XY0100", { skip: "xy" }), "xz0100"), "XY 0100"); // a slip
+});
+
+test("takes the plural of an answer", () => {
+  const things = withAnswers("Orb; Wish; Pony; Fus; Fuse");
+  assert.equal(find(things, "orbs"), "Orb");
+  assert.equal(find(things, "wishes"), "Wish");
+  assert.equal(find(things, "ponies"), "Pony");
+  assert.equal(find(things, "fuses"), "Fuse"); // not "Fus"
+  assert.equal(find(things, "fuss"), null);
+});
+
+test("takes numbers and streets written another way", () => {
+  const comets = withAnswers("Comet I; Comet II; Fifth Comet");
+  assert.equal(find(comets, "comet 2"), "Comet II");
+  assert.equal(find(comets, "comet two"), "Comet II");
+  assert.equal(find(comets, "cmoet 2"), "Comet II"); // with a typo too
+  assert.equal(find(comets, "5th comet"), "Fifth Comet");
+  assert.equal(find(comets, "comet"), "Comet I");
+  assert.equal(find(withAnswers("Moon Street"), "moon st"), "Moon Street");
+});
+
 test("forgives more typos in longer names, and none in very short ones", () => {
   assert.equal(find(COLORS, "yelow"), "Yellow");
   assert.equal(find(COLORS, "rad"), null);
@@ -63,6 +114,13 @@ test("takes a last name, unless two people share it", () => {
   assert.equal(find(withAnswers("Ada Rivers"), "rivers"), null);
 });
 
+test("doesn't need a middle name, unless two people share the rest", () => {
+  const people = { people: true };
+  assert.equal(find(withAnswers("Ada May Rivers", people), "ada rivers"), "Ada May Rivers");
+  assert.equal(find(withAnswers("Ada May Rivers; Ada Belle Rivers", people), "ada rivers"), null);
+  assert.equal(find(withAnswers("J. Ada Rivers", people), "jo rivers"), null);
+});
+
 test("keeps the order of people's names", () => {
   assert.equal(find(withAnswers("Dean James", { people: true }), "james dean"), null);
   assert.equal(find(withAnswers("Dean James"), "james dean"), "Dean James");
@@ -72,6 +130,17 @@ test("turns down the answers a prompt rules out", () => {
   const bears = withAnswers("Brown Bear", { not: "Brown Beer" });
   assert.equal(find(bears, "brown baer"), "Brown Bear");
   assert.equal(find(bears, "brown beer"), null);
+  assert.equal(find(bears, "a brown beer"), null);
+
+  // not written another way either
+  const street = withAnswers("Moon Street", { not: "Noon Street" });
+  assert.equal(find(street, "noon st"), null);
+
+  // not even without a word that looks like one to skip, or as a name without its middle name
+  const moon = withAnswers("Moon", { skip: "comet", not: "Moon Comets" });
+  assert.equal(find(moon, "moon comets"), null);
+  const people = withAnswers("Ada May Rivers", { people: true, not: "Ada Rivers" });
+  assert.equal(find(people, "ada rivrs"), null);
 });
 
 test("finds nothing when nothing is close", () => {

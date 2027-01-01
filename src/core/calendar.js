@@ -32,7 +32,12 @@ export function dateOfDay(day, firstDate) {
 /** Time left until the next midnight, like "5h 12m". */
 export function untilMidnight(timestamp) {
   const { hour, minute, second } = providenceTime(timestamp);
-  const minutes = Math.ceil((86400 - hour * 3600 - minute * 60 - second) / 60);
+  let left = 86400 - hour * 3600 - minute * 60 - second;
+  // on the two nights a year when the clocks change, that ends an hour before or after midnight
+  const { hour: end } = providenceTime(timestamp + left * 1000);
+  if (end === 1) left -= 3600;
+  if (end === 23) left += 3600;
+  const minutes = Math.ceil(left / 60);
   return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
 }
 

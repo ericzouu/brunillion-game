@@ -1,43 +1,60 @@
 // Works out which answer a player meant. Typos, nicknames and words in a different order still count.
 
-/** Words that don't tell one answer from another: "the Ratty" is "Ratty". */
-const FILLER_WORDS = new Set([
-  "the",
-  "library",
-  "restaurant",
-  "hall",
-  "dorm",
-  "dormitory",
-  "quad",
-  "quadrangle",
-]);
+/**
+ * Words that don't tell one answer from another: "the Ratty" is "Ratty".
+ * "Teh" is one of them, because a word that short forgives no slips.
+ */
+const FILLER_WORDS = "the teh library restaurant hall dorm dormitory quad quadrangle";
 
-/** Little words that are left out when the order of the words doesn't matter. */
+/** Little words. They're left out when the order of the words doesn't matter. */
 const JOINING_WORDS = new Set(["and", "of", "in", "at", "for", "a", "an", "on", "to"]);
+
+/** Words with a shorter way to write them: "Act Two" and "Act II" are also "Act 2". */
+const SHORT_FORMS = new Map(
+  `one 1, two 2, three 3, four 4, five 5, six 6, seven 7, eight 8, nine 9, ten 10,
+   i 1, ii 2, iii 3, iv 4, street st, avenue ave, first 1st, second 2nd, third 3rd,
+   fourth 4th, fifth 5th, sixth 6th, seventh 7th, eighth 8th, ninth 9th, tenth 10th`
+    .split(/,\s+/)
+    .map((pair) => pair.split(" ")),
+);
 
 /** More slips than any match allows. */
 const TOO_FAR = 9;
 
-/**
- * Splits a text into plain lowercase words, without accents, punctuation or filler words.
- * `skip` lists more words to leave out, separated by spaces.
- */
-function wordsOf(text, skip = "") {
-  const skipped = skip.split(" ");
-  const words = text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // accents
-    .replace(/&/g, " and ")
-    .replace(/['\u2019.!]/g, "")
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-  const kept = words.filter((word) => !FILLER_WORDS.has(word) && !skipped.includes(word));
-  return kept.length ? kept : words;
+/** All the words to leave out. `skip` lists the ones that a prompt adds, separated by spaces. */
+const leftOutWords = (skip = "") => `${FILLER_WORDS} ${skip}`.split(" ");
+
+/** Splits a text into plain lowercase words, without accents, punctuation or the words to leave out. */
+function wordsOf(text, leftOut) {
+  const words =
+    text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f'\u2019.!]/g, "") // accents, and marks that don't end a word
+      .replace(/&/g, " and ")
+      .match(/[a-z0-9]+/g) ?? [];
+  const kept = words.filter((word) => !leftOut.includes(word));
+  // "the hall" and "in the hall" stay whole, or there would be nothing left to go by
+  return kept.some((word) => !JOINING_WORDS.has(word)) ? kept : words;
 }
 
 /** The words run together, so spaces and punctuation don't matter: "Jo's" and "jos" are the same. */
-export const keyOf = (text, skip) => wordsOf(text, skip).join("");
+export const keyOf = (text, skip) => wordsOf(text, leftOutWords(skip)).join("");
+
+/** A looser key, with short forms and without "the" or "a" in front: "The Act Two" is "act2". */
+function looseKey(words) {
+  const isArticle = words.length > 1 && /^(the|an?)$/.test(words[0]);
+  if (!isArticle && !words.some((word) => SHORT_FORMS.has(word))) return words.join("");
+  const main = isArticle ? words.slice(1) : words;
+  return main.map((word) => SHORT_FORMS.get(word) ?? word).join("");
+}
+
+/** What a text can be the plural of: "kites" of "kite", "wishes" of "wish" and "ponies" of "pony". */
+const singulars = (text) => [
+  text.replace(/([a-z][a-rt-z])s$/, "$1"), // "fuss" isn't a plural
+  text.replace(/(ch|sh|s|x|..o)es$/, "$1"),
+  text.replace(/(..)ies$/, "$1y"),
+];
 
 /**
  * The same words in any order, such as "Economics, Philosophy, Politics".
@@ -74,35 +91,43 @@ export function preparePrompt(data) {
 
 /** Everything that's needed to look up what someone typed. */
 function indexAnswers({ answers, not = "", people, skip }) {
+  const leftOut = leftOutWords(skip);
+  const keyFor = (text) => wordsOf(text, leftOut).join("");
+  const turnedDown = new Set(not.split(";").map((text) => looseKey(wordsOf(text, leftOut))));
   const byKey = new Map();
+  const looseKeys = new Map(); // other ways to write an answer, as long as no spelling has the same key
   const byWords = []; // [words, answer] for every spelling with two or more words
   const byUnorderedKey = new Map();
-  const turnedDown = new Set(not.split(";").map((text) => keyOf(text, skip)));
-  const byLastName = new Map();
 
   for (const answer of answers) {
     for (const spelling of answer.spellings) {
-      const words = wordsOf(spelling, skip);
-      byKey.set(words.join(""), answer);
+      const words = wordsOf(spelling, leftOut);
+      const key = words.join("");
+      const loose = looseKey(words);
+      byKey.set(key, answer);
+      if (loose !== key) claim(looseKeys, loose, answer);
       if (words.length > 1) {
         byWords.push([words, answer]);
         claim(byUnorderedKey, unorderedKey(words, people), answer);
       }
     }
-    if (people && answer.guess < 3) {
-      const lastWord = answer.name
-        .replace(/ Jr\.$/, "")
-        .split(" ")
-        .pop();
-      const lastName = keyOf(lastWord);
-      if (lastName.length > 3) claim(byLastName, lastName, answer);
+    if (people) {
+      // the last name is enough for the better known ones
+      const names = answer.name.replace(" Jr.", "").split(" ");
+      const lastName = answer.guess < 3 ? keyFor(names.at(-1)) : "";
+      if (lastName.length > 3) claim(looseKeys, lastName, answer);
+
+      // a middle name isn't needed, unless the first is only a letter: Jo Rivers isn't J. Ada Rivers
+      const canDropMiddle = names.length > 2 && names[0].replace(".", "").length > 1;
+      if (canDropMiddle) claim(looseKeys, keyFor(`${names[0]} ${names.at(-1)}`), answer);
     }
   }
 
-  for (const [lastName, answer] of byLastName) {
-    if (answer && !byKey.has(lastName)) byKey.set(lastName, answer);
+  for (const [key, answer] of looseKeys) {
+    if (answer && !byKey.has(key) && !turnedDown.has(key)) byKey.set(key, answer);
+    else looseKeys.delete(key);
   }
-  return { byKey, byWords, byUnorderedKey, turnedDown };
+  return { byKey, looseKeys, byWords, byUnorderedKey, turnedDown, leftOut };
 }
 
 /** Edits needed to turn one text into the other. Swapping two neighbors counts as one. */
@@ -119,6 +144,9 @@ function distance(a, b) {
   }
   return edits[a.length][b.length];
 }
+
+/** "Libary" is one slip away from "library". */
+const isOneSlip = (a, b) => Math.abs(a.length - b.length) < 2 && distance(a, b) === 1;
 
 const sameLetters = (a, b) => [...a].sort().join() === [...b].sort().join();
 
@@ -146,7 +174,7 @@ const withoutDoubles = (text) => text.replace(/([a-z])\1+/g, "$1");
 /** How many slips turn what was typed into this name, or TOO_FAR if it's more than allowed. */
 function slips(typed, name, allowed) {
   const digits = (text) => text.replace(/\D/g, "");
-  const differentNumbers = digits(typed) && digits(name) && digits(typed) !== digits(name);
+  const differentNumbers = /\d/.test(typed) && /\d/.test(name) && digits(typed) !== digits(name);
   if (differentNumbers) return TOO_FAR; // CS19 isn't a slip for CS15
 
   if (Math.abs(name.length - typed.length) <= allowed) {
@@ -176,22 +204,30 @@ function closest(entries, countSlips, most) {
   return { found, matched: fewest < TOO_FAR };
 }
 
-function match(prompt, text) {
-  // made for the first answer, since a whole day of them would hold up the title screen on a slow phone
-  prompt.index ??= indexAnswers(prompt);
-  const { byKey, byWords, byUnorderedKey, turnedDown } = prompt.index;
-
-  const typed = wordsOf(text, prompt.skip);
+/** The answer that these words stand for, or null. */
+function match(prompt, typed) {
+  const { byKey, looseKeys, byWords, byUnorderedKey, turnedDown, leftOut } = prompt.index;
   const key = typed.join("");
-  if (!key || turnedDown.has(key)) return null;
-  if (byKey.has(key)) return byKey.get(key);
+  const loose = looseKey(typed);
+  if (!key || turnedDown.has(loose)) return null;
+  const exact = [key, loose, ...singulars(key)].find((text) => byKey.has(text));
+  if (exact) return byKey.get(exact);
+
+  // Words to leave out are only here if nothing else was typed. Then the last word that's an answer counts:
+  // "in the hall" is "Hall".
+  const nothingElse = typed.some((word) => leftOut.includes(word));
+  const itself = nothingElse && typed.filter((word) => byKey.has(word)).at(-1);
+  if (itself) return byKey.get(itself);
 
   if (typed.length > 1) {
     const reordered = byUnorderedKey.get(unorderedKey(typed, prompt.people));
     if (reordered) return reordered;
   }
 
-  const whole = closest(byKey, (name) => slips(key, name, slipsAllowed(key, name)), 3);
+  // a loose key loses a tie: "comet" is "Comet I", though it's just as close to "comet2"
+  const slipsInKey = (name) =>
+    slips(key, name, slipsAllowed(key, name)) + (looseKeys.has(name) ? 0.1 : 0);
+  const whole = closest(byKey, slipsInKey, 3);
   if (whole.matched || typed.length < 2) return whole.found;
 
   // Longer answers forgive a slip in each word, so "kendrik lamarr" still finds Kendrick Lamar.
@@ -202,18 +238,33 @@ function match(prompt, text) {
   return closest(sameLength, slipsInAll, 4).found;
 }
 
+/**
+ * Leaves out misspelled words that don't matter, like "libary". It looks for the long ones first, because
+ * a short one like "hal" can be a slip for "hall", but also a word of the answer, or somebody's name.
+ */
+function withoutMisspelled(words, leftOut, isPerson) {
+  for (const shortest of isPerson ? [5] : [5, 4]) {
+    const others = leftOut.filter((other) => other.length >= shortest);
+    const kept = words.filter((word) => !others.some((other) => isOneSlip(word, other)));
+    if (kept.length < words.length) return kept;
+  }
+  return words;
+}
+
 /** The answer that was meant, or null if nothing on the prompt's list is close enough. */
 export function findAnswer(prompt, text) {
-  const answer = match(prompt, text);
-  if (answer || !prompt.skip) return answer;
+  // made for the first answer, since a whole day of them would hold up the title screen on a slow phone
+  prompt.index ??= indexAnswers(prompt);
+  const { leftOut, turnedDown } = prompt.index;
 
-  // a misspelled word that this prompt ignores, like "jounral", is ignored too
-  const skipped = prompt.skip.split(" ").filter((word) => word.length > 4);
-  const isMisspelledSkip = (word) =>
-    word.length > 4 && skipped.some((other) => distance(word, other) === 1);
-  const words = wordsOf(text, prompt.skip);
-  const kept = words.filter((word) => !isMisspelledSkip(word));
-  return kept.length && kept.length < words.length ? match(prompt, kept.join(" ")) : null;
+  const typed = wordsOf(text, leftOut);
+  const answer = match(prompt, typed);
+  if (answer || turnedDown.has(looseKey(typed))) return answer;
+
+  // try again with "ABCD0100" as "ABCD 0100", and without misspelled words to leave out, like "libary"
+  const spaced = wordsOf(text.replace(/([a-z])(\d)/gi, "$1 $2"), leftOut);
+  const words = withoutMisspelled(spaced, leftOut, prompt.people);
+  return words.join("") === typed.join("") ? null : match(prompt, words);
 }
 
 /** Typed just like the name, apart from capitals. Anything else is shown back to the player to confirm. */
