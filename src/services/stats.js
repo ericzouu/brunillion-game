@@ -26,7 +26,7 @@ const ASK_AGAIN_AFTER = 5000; // asking for an old copy gets a new one made, and
 export let counts = null;
 
 /** The last try to load them failed. */
-export let failed = !SHEET_URL;
+export let failed = false;
 
 let set = null;
 let notify = () => {};
@@ -44,7 +44,7 @@ export function follow(newSet) {
 
 /** Gets newer numbers. While the copy is old, it asks a few more times. */
 export async function refresh(moreTries = 3) {
-  if (!SHEET_URL || !set) return;
+  if (!set) return;
   const asked = set;
   const data = (await askServer(asked)) ?? (await askSheet(asked));
   use(data, asked);

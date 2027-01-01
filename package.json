@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build.js",
-    "dev": "node ../brunillion-bank/dev.js .",
+    "dev": "node --watch ../brunillion-bank/dev.js .",
     "test": "node --test \"tests/*.test.js\""
   },
   "devDependencies": {

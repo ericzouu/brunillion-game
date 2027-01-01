@@ -176,19 +176,8 @@
             />
             <label for="feedback-tier">should be</label>
             <select id="feedback-tier" required></select>
-            <input
-              id="feedback-email"
-              type="email"
-              aria-label="Brown email, optional"
-              aria-describedby="feedback-email-note"
-              placeholder="Brown email (optional)"
-              title="Use an address ending in brown.edu, or leave this blank"
-              pattern="[^@\s]+@([A-Za-z0-9\-]+\.)*[Bb][Rr][Oo][Ww][Nn]\.[Ee][Dd][Uu]"
-              maxlength="80"
-              autocomplete="email"
-            />
-            <button id="feedback-send">Send</button>
-            <p id="feedback-email-note"></p>
+            <button id="feedback-send" aria-describedby="feedback-note">Send</button>
+            <p id="feedback-note"></p>
           </div>
         </form>
       </div>

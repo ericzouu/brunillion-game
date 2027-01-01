@@ -3,11 +3,13 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
+import { TIERS } from "../src/config.js";
 import { cleanName, withRun } from "../src/core/leaderboard.js";
 
 const sheet = {}; // the sheet's own script, which the page has to agree with
 const script = readFileSync(new URL("../feedback-sheet.gs", import.meta.url), "utf8");
-const sheetSize = runInNewContext(`${script}; LEADERBOARD_SIZE`, sheet);
+const settings = runInNewContext(`${script}; ({ LEADERBOARD_SIZE, TIERS })`, sheet);
+const sheetSize = settings.LEADERBOARD_SIZE;
 
 const NUMBERS = { scores: { 120: 3, 340: 2, 530: 1 }, top: [["Ada", 530], ["Sam", 340]] }; // prettier-ignore
 
@@ -56,4 +58,11 @@ test("the sheet cleans up names the same way", () => {
     "",
   ];
   for (const name of names) assert.equal(cleanName(name), sheet.playerName(name), name);
+});
+
+test("the sheet knows the tiers by the same names, so it takes feedback about all of them", () => {
+  assert.deepEqual(
+    [...settings.TIERS],
+    TIERS.map(({ name }) => name),
+  );
 });

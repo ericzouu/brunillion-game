@@ -15,7 +15,6 @@ const fields = $("feedback-fields"); // these show once a question has been clic
 const rejectedList = $("feedback-rejected"); // to pick one of their rejected answers
 const answerInput = $("feedback-answer"); // to type one, if they didn't try any
 const tierList = $("feedback-tier");
-const email = $("feedback-email");
 
 let prompt = "";
 let scored = null; // the answer that scored, until it's been reported: { answer, tierName }
@@ -25,7 +24,7 @@ let getPlayerName;
 
 /**
  * @param {object} options
- * @param {Function} options.onSubmit gets { type, prompt, answer, current, suggested, email }
+ * @param {Function} options.onSubmit gets { type, prompt, answer, current, suggested }
  * @param {Function} options.playerName
  */
 export function init({ onSubmit, playerName }) {
@@ -106,9 +105,7 @@ function openFields(newSubject) {
   tierList.replaceChildren(new Option("Choose one", ""), ...choices.map(toOption));
   fields.querySelector("label").textContent = isMissing ? "should be" : "It should be";
 
-  const nameNote = getPlayerName() ? " Your leaderboard name is sent too." : "";
-  $("feedback-email-note").textContent =
-    `Only add your email if you're happy for us to follow up.${nameNote}`;
+  $("feedback-note").textContent = getPlayerName() ? "Your leaderboard name is sent too." : "";
 
   const hasChoice = isMissing && rejected.length > 1;
   const first = isTyped ? answerInput : hasChoice ? rejectedList : tierList;
@@ -117,14 +114,14 @@ function openFields(newSubject) {
 
 const toOption = (name) => new Option(name, name);
 
-/** The report as it's sent, or null if there's no answer in it. The email stays in its box for next time. */
+/** The report as it's sent, or null if there's no answer in it. */
 function readFields() {
-  const details = { suggested: tierList.value, email: email.value.trim() };
+  const suggested = tierList.value;
   if (subject === WRONG_TIER) {
-    return { type: subject, prompt, answer: scored.answer, current: scored.tierName, ...details };
+    return { type: subject, prompt, answer: scored.answer, current: scored.tierName, suggested };
   }
   const answer = (answerInput.hidden ? rejectedList.value : answerInput.value).trim();
-  return answer ? { type: subject, prompt, answer, current: "Not on the list", ...details } : null;
+  return answer ? { type: subject, prompt, answer, current: "Not on the list", suggested } : null;
 }
 
 function finishReport({ type, answer }) {

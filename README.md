@@ -62,15 +62,15 @@ main > app > ui, scene, sound, services > core, art > lib
 
 ### Where to change things
 
-| To change                                                    | Look in                          |
-| ------------------------------------------------------------ | -------------------------------- |
-| The timer, points, tiers, floor names or the sheet's address | `src/config.js`                  |
-| Which typos and nicknames are accepted                       | `src/core/answers.js`            |
-| When real answers replace a guessed tier                     | `src/core/rarity.js`             |
-| The ranks on the results page                                | `src/core/scores.js`             |
-| What happens during a prompt                                 | `src/app/run-presenter.js`       |
-| The furniture on a floor                                     | `src/scene/scili/floor-plans.js` |
-| The colors of the page                                       | `styles/base.css`                |
+| To change                                | Look in                          |
+| ---------------------------------------- | -------------------------------- |
+| The timer, points, tiers or floor names  | `src/config.js`                  |
+| Which typos and nicknames are accepted   | `src/core/answers.js`            |
+| When real answers replace a guessed tier | `src/core/rarity.js`             |
+| The ranks on the results page            | `src/core/scores.js`             |
+| What happens during a prompt             | `src/app/run-presenter.js`       |
+| The furniture on a floor                 | `src/scene/scili/floor-plans.js` |
+| The colors of the page                   | `styles/base.css`                |
 
 ## Run it locally
 
@@ -80,7 +80,7 @@ You need Node 22 or later, and `brunillion-bank` in the same folder as this repo
 npm run dev
 ```
 
-Then open http://localhost:4174. Runs played on localhost don't count, but the feedback form still sends to the real sheet.
+Then open http://localhost:4174. Runs played on localhost don't count, but feedback and suggested prompts still go to the real sheet.
 
 Add `?test` to the address for a menu of test buttons, or `?test&day=3` to play day 3. On the live site, choosing a day needs the preview password.
 
@@ -99,9 +99,18 @@ The code is formatted with [Prettier](https://prettier.io), using the settings i
 
 Pushing to `main` updates the live site through Vercel. It runs the tests and builds the site first, and if something fails the old version stays up. Only what's in `dist` can be reached, so a new kind of file has to be listed at the top of `build.js`.
 
-`feedback-sheet.gs` is the exception: pushing doesn't update it. After changing it, paste it into the sheet's Apps Script editor and choose Deploy > Manage deployments > Edit > New version. First-time setup is explained at the top of the file.
+`feedback-sheet.gs` is the exception: pushing doesn't update it. After changing it, paste it into the sheet's Apps Script editor and deploy it there. The top of the file says how, and what to do the first time. If you've changed something in that editor yourself, like a blocked word, change it in this repo too, or pasting takes it away.
+
+The sheet's address is in `src/config.js`, and in `api/stats.js` of `brunillion-bank`. If it changes, change both.
 
 Browsers keep the files in `fonts` for a year, and the icons for a month. If you change a font, give its file a new name.
+
+## If something is wrong
+
+- **"Couldn't load. Try again":** `brunillion-bank` doesn't answer. Look at its newest deployment on Vercel, and at its log.
+- **No leaderboard:** the Google Sheet doesn't answer. The log of `brunillion-bank` says why, but Vercel only keeps the last hour.
+- **A page with `DEPLOYMENT_PAUSED`:** Vercel paused the site, most likely because of a limit of the free plan. The Usage page says which one. It doesn't start again by itself: open both projects there and choose Resume Project.
+- **Something you pushed made it worse:** run `git revert --no-edit HEAD` and push. If that was a merge, add `-m 1`. Vercel's Instant Rollback is faster, but after it nothing you push goes live until you undo it.
 
 ## Ratty Rumble
 

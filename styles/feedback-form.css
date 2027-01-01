@@ -55,22 +55,21 @@
   width: 180px;
 }
 
-#feedback-fields #feedback-email {
-  width: 236px;
-  max-width: none;
-}
-
 #feedback-send {
   padding: 8px 16px;
   background: var(--red);
   letter-spacing: 0.03em;
 }
 
-#feedback-fields #feedback-email-note {
+#feedback-fields #feedback-note {
   flex-basis: 100%;
   margin: 0;
   font-size: 17px;
   color: var(--sage);
+}
+
+#feedback-fields #feedback-note:empty {
+  display: none;
 }
 
 @media (max-width: 480px), (max-height: 720px) {

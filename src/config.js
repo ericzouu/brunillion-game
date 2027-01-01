@@ -7,7 +7,10 @@ export const ANSWER_SECONDS = 25;
 /** The day of the first prompts, which is day 0. The question bank counts from the same day. */
 export const FIRST_DATE = "2026-12-16";
 
-/** What an answer can be worth, from the most common to the rarest. */
+/**
+ * What an answer can be worth, from the most common to the rarest. feedback-sheet.gs has the same names, and it
+ * doesn't take a run with more than 700 points.
+ */
 export const TIERS = [
   {
     name: "Cub",
@@ -72,7 +75,6 @@ export const FLOORS = [
  * The Google Sheet that counts everyone's answers and keeps the leaderboard, feedback and ideas.
  * This is its web app address. The steps to set one up are at the top of feedback-sheet.gs.
  * brunillion-bank has the same address in api/stats.js, so change both.
- * Without an address nothing is sent, and rarity stays at our own guesses.
  */
 export const SHEET_URL =
   "https://script.google.com/macros/s/AKfycbx1-4h7FC3u0tU9LXtJRc5nI1styDVSC4QzQYsAsdHldEC0K_HZbcm5VLtFRrCB8WEcdg/exec";

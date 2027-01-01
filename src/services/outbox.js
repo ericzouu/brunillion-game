@@ -26,7 +26,7 @@ export function add(queue, item) {
 
 /** Sends a queue, oldest first. What doesn't get through stays for the next try. True if anything was sent. */
 export async function send(queue) {
-  if (!SHEET_URL || sending.has(queue)) return false;
+  if (sending.has(queue)) return false;
   sending.add(queue);
   let isAnySent = false;
   while (!isEmpty(queue)) {

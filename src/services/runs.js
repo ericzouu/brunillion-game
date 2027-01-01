@@ -3,7 +3,6 @@
 // The sheet can't add a name to a run later, so a finished run is held in this browser until the player
 // gives a name or says no. Then it's sent.
 
-import { SHEET_URL } from "../config.js";
 import { isLocal, isTesting } from "../environment.js";
 import { forget, readJson, writeJson } from "../lib/storage.js";
 import * as outbox from "./outbox.js";
@@ -21,7 +20,6 @@ export const heldDate = () => heldRun()?.run?.date ?? null;
 
 /** Holds a finished run: { date, score, answers: [{ prompt, answer }] }. */
 export function hold(run) {
-  if (!SHEET_URL) return;
   release(); // an earlier one that never got an answer
   writeJson(HELD_KEY, { counted: isCounted, run: { id: outbox.newId(), type: "Run", ...run } });
 }
