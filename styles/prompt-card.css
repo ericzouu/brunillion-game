@@ -1,0 +1,159 @@
+/* The prompt, and the countdown under it while there's time to read. */
+
+.prompt-card-holder {
+  position: absolute;
+  top: clamp(112px, 20vh, 168px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 28px));
+}
+
+#prompt-card {
+  padding: 26px 26px 22px;
+}
+
+#prompt-label {
+  display: block;
+  color: var(--coral);
+  text-shadow: 0 0 10px rgba(240, 82, 82, 0.55);
+}
+
+#prompt-text {
+  margin: 16px 0;
+  font-size: clamp(32px, 4.4vw, 38px);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+  text-shadow: 0 0 16px rgba(255, 225, 180, 0.42);
+}
+
+.prompt-hint {
+  color: var(--mint);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+
+#countdown {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px 13px;
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: var(--mint-light);
+}
+
+#countdown-seconds {
+  display: inline-block;
+  min-width: 0.7em;
+  font-weight: 400;
+}
+
+/* ---- it rises in, drifts up while it's being read, and then hovers ---- */
+
+[data-phase="ready"] #prompt-card {
+  animation: surface 3s 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+[data-phase="ask"] #prompt-card {
+  animation: hover 5.5s ease-in-out infinite;
+}
+
+@keyframes surface {
+  0% {
+    opacity: 0;
+    translate: 0 130px;
+  }
+  12% {
+    opacity: 1;
+    translate: 0 74px;
+  }
+  34% {
+    translate: 0 26px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes hover {
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+/* ---- small screens ---- */
+
+@media (max-width: 480px) {
+  #prompt-card {
+    padding: 22px 20px 18px;
+  }
+
+  #countdown {
+    padding: 11px 14px 12px;
+    font-size: 19px;
+    letter-spacing: 0;
+  }
+}
+
+/* ---- little room, so there's only the prompt itself ---- */
+
+/* a phone's keyboard lies over the page */
+.typing .prompt-card-holder {
+  top: 90px;
+}
+
+.typing #prompt-card {
+  padding: 16px 20px;
+}
+
+.typing #prompt-text {
+  margin: 0;
+  font-size: 28px;
+}
+
+.typing #prompt-label,
+.typing .prompt-hint {
+  display: none;
+}
+
+/* a phone held sideways, a page that's zoomed in, or a browser that makes the page shorter for its keyboard */
+@media (max-height: 479px) {
+  .prompt-card-holder {
+    top: 90px;
+  }
+
+  #prompt-card {
+    padding: 16px 20px;
+  }
+
+  #prompt-text {
+    margin: 0;
+    font-size: 28px;
+  }
+
+  #prompt-label,
+  .prompt-hint {
+    display: none;
+  }
+
+  /* with a keyboard over that too, the prompt takes the place of the readouts */
+  .typing .hud {
+    display: none;
+  }
+
+  .typing .prompt-card-holder {
+    top: 4px;
+    width: calc(100% - 24px);
+  }
+
+  .typing #prompt-card {
+    padding: 6px 14px;
+  }
+
+  .typing #prompt-text {
+    font-size: 20px;
+  }
+}

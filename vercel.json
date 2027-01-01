@@ -1,4 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/api/tables", "destination": "https://brunillion-bank.vercel.app/api/rumble" }, { "source": "/rumble", "destination": "/rumble.html" }, { "source": "/api/today", "destination": "https://brunillion-bank.vercel.app/api/today" }]
+  "framework": null,
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/today", "destination": "https://brunillion-bank.vercel.app/api/today" },
+    { "source": "/api/stats", "destination": "https://brunillion-bank.vercel.app/api/stats" }
+  ],
+  "headers": [
+    {
+      "source": "/fonts/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(favicon.ico|icon.png|apple-touch-icon.png)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+    }
+  ]
 }

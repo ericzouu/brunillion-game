@@ -1,0 +1,236 @@
+/* What an answer was worth, and the tag that sinks with Bruno on the way there. */
+
+/* ---- the tag ---- */
+
+#answer-tag {
+  --edge: var(--tier-color);
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: calc(100% - 56px); /* answer-tag.js keeps this much free at the sides */
+  padding: 13px 24px;
+  pointer-events: none;
+  font-size: 30px;
+  line-height: 1;
+  text-align: center;
+  text-wrap: balance;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: color-mix(in srgb, var(--tier-color) 65%, var(--cream));
+  text-shadow: 0 0 14px var(--tier-color);
+}
+
+/* ---- the result ---- */
+
+/* It fills the window below the readouts. If there are more lines than fit, they scroll and pass behind the button. */
+#result-card {
+  --button-room: calc(12vh + 60px); /* what #next-button takes at the bottom */
+  position: absolute;
+  inset: 72px 0 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: calc(22vh - 72px) 16px var(--button-room);
+  scroll-padding-bottom: var(--button-room);
+  overflow-x: hidden; /* the lines are larger for a moment when they come in */
+  overflow-y: auto;
+  scrollbar-color: var(--fern) transparent;
+  text-align: center;
+  visibility: hidden;
+}
+
+#result-card.showing {
+  visibility: visible;
+}
+
+/* it fades as the next prompt rises */
+#result-card.leaving {
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+
+#result-badge {
+  display: block;
+  height: 60px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 14px var(--tier-color));
+}
+
+#result-name {
+  margin-top: 22px;
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+  color: var(--tier-color);
+  text-shadow:
+    0 0 10px color-mix(in srgb, var(--tier-color) 70%, transparent),
+    0 0 34px var(--tier-color);
+}
+
+#result-answer {
+  max-width: 600px; /* any wider, and Bruno would sit on the first letters */
+  margin-top: 20px;
+  font-size: 25px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+
+#result-answer:empty {
+  display: none;
+}
+
+#result-points {
+  margin-top: 14px;
+  font-size: 23px;
+  letter-spacing: 0.05em;
+  color: var(--tier-color);
+  text-shadow: 0 0 12px var(--tier-color);
+}
+
+#result-note {
+  margin-top: 18px;
+  font-size: 18px;
+  letter-spacing: 0.13em;
+  color: var(--sage);
+}
+
+#next-button {
+  position: absolute;
+  bottom: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 224px;
+  font-size: 23px;
+  animation: rise 0.3s 0.45s backwards;
+}
+
+#next-button:active {
+  transform: translate(-50%, 2px);
+}
+
+/* ---- the lines slam down one after another, and everything jumps when the elevator stops ---- */
+
+.showing > * {
+  animation: slam 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.showing #result-name {
+  animation-delay: 0.05s;
+}
+
+.showing #result-answer {
+  animation-delay: 0.14s;
+}
+
+.showing #result-points {
+  animation-delay: 0.22s;
+}
+
+.showing #result-note {
+  animation-delay: 0.3s;
+}
+
+.jolt .hud,
+.jolt #answer-tag,
+.jolt #result-card {
+  animation: jolt 0.5s linear;
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes jolt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: 9px 6px;
+  }
+  25% {
+    translate: -8px -4px;
+  }
+  38% {
+    translate: 7px -5px;
+  }
+  50% {
+    translate: -5px 4px;
+  }
+  64% {
+    translate: 4px 2px;
+  }
+  80% {
+    translate: -2px -1px;
+  }
+}
+
+/* ---- small screens ---- */
+
+@media (max-width: 480px), (max-height: 720px) {
+  #result-card {
+    --button-room: 90px;
+    padding-top: max(24px, 15vh - 72px);
+  }
+
+  #result-badge {
+    height: 52px;
+  }
+
+  #result-name {
+    margin-top: 16px;
+  }
+
+  #result-answer {
+    margin-top: 14px;
+  }
+
+  #result-points {
+    margin-top: 10px;
+  }
+
+  #result-note {
+    margin-top: 12px;
+  }
+
+  #next-button {
+    bottom: 30px;
+  }
+}
+
+@media (max-width: 480px) {
+  #answer-tag {
+    padding: 11px 16px;
+    font-size: 25px;
+    letter-spacing: 0.04em;
+    text-indent: 0.04em;
+  }
+
+  #result-name {
+    font-size: 37px;
+    letter-spacing: 0.1em;
+    text-indent: 0.1em;
+  }
+
+  #result-note {
+    letter-spacing: 0.07em;
+  }
+
+  #next-button {
+    font-size: 25px;
+  }
+}
+
+/* a phone held sideways, or a page that's zoomed in */
+@media (max-height: 479px) {
+  #result-badge {
+    display: none; /* the points need its room */
+  }
+}
