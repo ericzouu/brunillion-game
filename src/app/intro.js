@@ -11,7 +11,9 @@ const STRAIN_TIME = 620;
 const WAVE_TIME = 1630;
 
 export async function playIntro(scene) {
-  if (reducedMotion) return;
+  // Without the intro, wait for one frame. The first one after a visit to another tab counts all the time spent there,
+  // and that shouldn't be taken off the first prompt.
+  if (reducedMotion) return new Promise((resolve) => requestAnimationFrame(resolve));
   titleScreen.leave();
   scene.strainAtClothes(STRAIN_TIME);
   sounds.strain(STRAIN_TIME / 1000);

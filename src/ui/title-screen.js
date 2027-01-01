@@ -9,20 +9,14 @@ export function init({ onPlay }) {
   play.addEventListener("click", onPlay);
 }
 
-export function setPlayLabel(text) {
-  play.textContent = text;
+/** What the play button says, and whether it can be pressed. */
+export function setPlay(label, { isEnabled }) {
+  play.textContent = label;
+  play.disabled = !isEnabled;
 }
 
-/** The run has been started, so it can't be started again. */
-export function disablePlay() {
-  play.disabled = true;
-}
-
-/** The day's prompts didn't arrive, so there's nothing to play. The button tries again. */
-export function showLoadError() {
-  play.textContent = "Couldn't load. Try again";
-  play.addEventListener("click", () => location.reload());
-}
+/** Whether the player is looking at it, and not at another tab or a box that's open over it. */
+export const isInView = () => !document.hidden && !document.querySelector("dialog[open]");
 
 /** Fades the words and buttons away. The campus stays. */
 export const leave = () => $("title-screen").classList.add("leaving");

@@ -55,52 +55,54 @@ function claim(map, key, answer) {
 }
 
 /**
- * Reads a prompt from the question bank and indexes its answers.
+ * Reads a prompt from the question bank.
  *
  * The bank gives five lists, from common to rare. "; " separates answers and "|" separates spellings:
  *   { q: "Name a primary color", tiers: ["Red; Blue|Azure", ...] }
  * It can also have `skip` (words to ignore), `not` (answers to turn down) and `people` (last names count).
  */
 export function preparePrompt(data) {
-  const prompt = {
-    ...data,
-    answers: [], // { name, tier, guess }: the tier can move with real numbers, the guess stays
-    byKey: new Map(),
-    byWords: [], // [words, answer] for every spelling with two or more words
-    byUnorderedKey: new Map(),
-    turnedDown: new Set((data.not || "").split(";").map((text) => keyOf(text, data.skip))),
-  };
+  const answers = data.tiers.flatMap((list, tier) =>
+    list.split(";").map((entry) => {
+      const spellings = entry.split("|").map((spelling) => spelling.trim());
+      // the tier can move with real numbers, the guess stays
+      return { name: spellings[0], spellings, tier, guess: tier };
+    }),
+  );
+  return { ...data, answers };
+}
+
+/** Everything that's needed to look up what someone typed. */
+function indexAnswers({ answers, not = "", people, skip }) {
+  const byKey = new Map();
+  const byWords = []; // [words, answer] for every spelling with two or more words
+  const byUnorderedKey = new Map();
+  const turnedDown = new Set(not.split(";").map((text) => keyOf(text, skip)));
   const byLastName = new Map();
 
-  data.tiers.forEach((list, tier) => {
-    for (const entry of list.split(";")) {
-      const spellings = entry.split("|").map((spelling) => spelling.trim());
-      const answer = { name: spellings[0], tier, guess: tier };
-      prompt.answers.push(answer);
-
-      for (const spelling of spellings) {
-        const words = wordsOf(spelling, data.skip);
-        prompt.byKey.set(words.join(""), answer);
-        if (words.length > 1) {
-          prompt.byWords.push([words, answer]);
-          claim(prompt.byUnorderedKey, unorderedKey(words, data.people), answer);
-        }
+  for (const answer of answers) {
+    for (const spelling of answer.spellings) {
+      const words = wordsOf(spelling, skip);
+      byKey.set(words.join(""), answer);
+      if (words.length > 1) {
+        byWords.push([words, answer]);
+        claim(byUnorderedKey, unorderedKey(words, people), answer);
       }
-
-      const lastName = keyOf(
-        spellings[0]
-          .replace(/ Jr\.$/, "")
-          .split(" ")
-          .pop(),
-      );
-      if (data.people && tier < 3 && lastName.length > 3) claim(byLastName, lastName, answer);
     }
-  });
+    if (people && answer.guess < 3) {
+      const lastWord = answer.name
+        .replace(/ Jr\.$/, "")
+        .split(" ")
+        .pop();
+      const lastName = keyOf(lastWord);
+      if (lastName.length > 3) claim(byLastName, lastName, answer);
+    }
+  }
 
   for (const [lastName, answer] of byLastName) {
-    if (answer && !prompt.byKey.has(lastName)) prompt.byKey.set(lastName, answer);
+    if (answer && !byKey.has(lastName)) byKey.set(lastName, answer);
   }
-  return prompt;
+  return { byKey, byWords, byUnorderedKey, turnedDown };
 }
 
 /** Edits needed to turn one text into the other. Swapping two neighbors counts as one. */
@@ -175,22 +177,26 @@ function closest(entries, countSlips, most) {
 }
 
 function match(prompt, text) {
+  // made for the first answer, since a whole day of them would hold up the title screen on a slow phone
+  prompt.index ??= indexAnswers(prompt);
+  const { byKey, byWords, byUnorderedKey, turnedDown } = prompt.index;
+
   const typed = wordsOf(text, prompt.skip);
   const key = typed.join("");
-  if (!key || prompt.turnedDown.has(key)) return null;
-  if (prompt.byKey.has(key)) return prompt.byKey.get(key);
+  if (!key || turnedDown.has(key)) return null;
+  if (byKey.has(key)) return byKey.get(key);
 
   if (typed.length > 1) {
-    const reordered = prompt.byUnorderedKey.get(unorderedKey(typed, prompt.people));
+    const reordered = byUnorderedKey.get(unorderedKey(typed, prompt.people));
     if (reordered) return reordered;
   }
 
-  const whole = closest(prompt.byKey, (name) => slips(key, name, slipsAllowed(key, name)), 3);
+  const whole = closest(byKey, (name) => slips(key, name, slipsAllowed(key, name)), 3);
   if (whole.matched || typed.length < 2) return whole.found;
 
   // Longer answers forgive a slip in each word, so "kendrik lamarr" still finds Kendrick Lamar.
   // The words must line up one to one, which keeps "Psychology" from passing as "War Psychology".
-  const sameLength = prompt.byWords.filter(([words]) => words.length === typed.length);
+  const sameLength = byWords.filter(([words]) => words.length === typed.length);
   const slipsInAll = (words) =>
     words.reduce((sum, word, i) => sum + slips(typed[i], word, slipsAllowedInWord(word)), 0);
   return closest(sameLength, slipsInAll, 4).found;

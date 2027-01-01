@@ -13,7 +13,7 @@ const marker = $("curve-marker");
 const note = $("score-curve-note");
 
 /**
- * @param scores { score: players }, or nothing if they haven't loaded
+ * @param scores { score: players } with the player's own run in it, or nothing if they haven't loaded
  * @param {number} points the player's own score
  * @param {number} maxPoints
  */
@@ -62,8 +62,7 @@ function drawMarker(points, maxPoints) {
 }
 
 function describeScore(scores, points, players) {
-  const isCounted = Object.hasOwn(scores, String(points)); // their own run is in there by now
-  const others = players - (isCounted ? 1 : 0);
+  const others = players - 1;
   const below = countBelow(scores, points);
   if (below === others) return "Top score so far today.";
   const percent = Math.min(99, Math.round((below / others) * 100));

@@ -1,11 +1,12 @@
 // Shows how a run ended and how everyone else did, and asks for a name for the leaderboard.
 
 import { floorName, isInBasement } from "../core/building.js";
+import { withRun } from "../core/leaderboard.js";
 import { tallyFor } from "../core/rarity.js";
 import { shareText } from "../core/scores.js";
 import { playerName, savePlayerName } from "../services/player.js";
 import * as progress from "../services/progress.js";
-import { currentSet, timeUntilNextSet } from "../services/prompts.js";
+import { currentSet, hasFailed, timeUntilNextSet } from "../services/prompts.js";
 import * as runs from "../services/runs.js";
 import * as stats from "../services/stats.js";
 import * as sounds from "../sound/sounds.js";
@@ -26,14 +27,17 @@ export class ResultsPresenter {
 
     resultsPage.init({
       shareText: () => this.#shareText(),
-      onPlayAgain,
+      onPlayAgain: () => {
+        this.#sendWithoutName();
+        onPlayAgain();
+      },
       onScroll: (distance) => this.#game.phase === "over" && scene.scrollBruno(distance),
     });
     nameForm.init({
       onJoin: (name) => this.#join(name),
-      onDecline() {
+      onDecline: () => {
         sounds.click();
-        runs.release();
+        this.#sendWithoutName();
       },
     });
     leaderboard.init({
@@ -42,35 +46,27 @@ export class ResultsPresenter {
         stats.refresh();
       },
     });
-    // leaving without choosing counts the run, but doesn't list it
-    addEventListener("pagehide", () => {
-      if (game.phase !== "over") return;
-      runs.release();
-      nameForm.hide();
-    });
+    addEventListener("pagehide", () => this.#sendWithoutName());
   }
 
   show() {
-    const { log, maxPoints, points, prompts, set } = this.#game;
+    const { log, maxPoints, points, prompts } = this.#game;
     const { depth } = this.#scene;
     const reachedBasement = isInBasement(depth);
     sounds.finishRun(reachedBasement);
     resultsPage.show({ points, maxPoints, floor: floorName(depth), reachedBasement, log });
     recap.show(prompts, log);
-
-    const isWaitingForName = runs.heldDate() === set.date;
-    if (isWaitingForName) nameForm.show(playerName());
-    else nameForm.hide();
+    nameForm.show(playerName()); // update() hides it again if this run has been sent already
 
     this.showScores();
-    if (stats.counts) stats.refresh();
-    this.updateCountdown();
+    stats.refresh();
+    this.update();
   }
 
   /** Fills in what everyone else did today, as far as we know it. */
   showScores() {
     const { log, maxPoints, points, prompts } = this.#game;
-    const { counts } = stats;
+    const counts = this.#counts();
     scoreCurve.show(counts?.scores, points, maxPoints);
     this.showLeaderboard();
     const tallies = prompts.map((prompt) => tallyFor(prompt, counts?.today));
@@ -79,30 +75,54 @@ export class ResultsPresenter {
 
   /** This one is on the title screen too. */
   showLeaderboard() {
-    const { counts, failed } = stats;
+    const counts = this.#counts();
     if (counts?.top) {
       const top = counts.top.filter(([name]) => name); // the rest didn't want to be listed
-      const mine = progress.finishedRun(currentSet());
-      leaderboard.show({ top, scores: counts.scores, mine });
-    } else if (counts || failed) {
+      leaderboard.show({ top, scores: counts.scores, mine: this.#finishedRun() });
+    } else if (counts || stats.failed || hasFailed()) {
       leaderboard.hide();
     } else {
       leaderboard.showLoading();
     }
   }
 
-  /** Counts down to the next prompts, and then offers them. */
-  updateCountdown() {
-    if (currentSet() === this.#game.set) resultsPage.showWait(timeUntilNextSet());
+  /** Counts down to the next prompts, and then offers them. The name form goes once the run has been sent. */
+  update() {
+    if (!this.#isWaitingForName()) nameForm.hide();
+    if (currentSet === this.#game.set) resultsPage.showWait(timeUntilNextSet());
     else resultsPage.offerNewPrompts();
+  }
+
+  /** What everyone did today. This player's run is in it as soon as it's finished. */
+  #counts() {
+    const { counts } = stats;
+    const mine = counts?.top && this.#finishedRun();
+    return mine ? withRun(counts, mine) : counts;
+  }
+
+  #finishedRun() {
+    return progress.finishedRun(this.#game.set.day);
+  }
+
+  /** The run on this page hasn't been sent yet. Another tab can do that too. */
+  #isWaitingForName() {
+    const { phase, set } = this.#game;
+    return phase === "over" && runs.heldDate() === set.date;
   }
 
   #join(name) {
     sounds.click();
     savePlayerName(name);
-    progress.saveFinished({ ...progress.finishedRun(this.#game.set), name });
+    if (!this.#isWaitingForName()) return;
+    progress.saveFinished({ ...this.#finishedRun(), name });
     runs.release(name);
     this.showLeaderboard();
+  }
+
+  /** Saying no, closing the page or playing on counts the run, but doesn't list it. */
+  #sendWithoutName() {
+    if (this.#isWaitingForName()) runs.release();
+    nameForm.hide();
   }
 
   #shareText() {

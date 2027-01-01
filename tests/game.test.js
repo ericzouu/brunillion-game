@@ -13,6 +13,7 @@ function startGame(set = makeSet()) {
     onClock: () => {},
     onMiss: (text) => events.push(`miss: ${text}`),
     onSuggest: (text, name) => events.push(`suggest: ${name}`),
+    onScore: () => events.push(`scored: ${game.points}`),
   });
   game.set = set;
   game.start();
@@ -41,9 +42,9 @@ test("a whole run", () => {
   game.next();
 
   assert.deepEqual(events, [
-    ...["ready", "ask", "ride", "land"],
-    ...["ready", "ask", "ride", "land"],
-    ...["ready", "ask", "land"], // no points, so no ride
+    ...["ready", "ask", "scored: 10", "ride", "land"],
+    ...["ready", "ask", "scored: 95", "ride", "land"],
+    ...["ready", "ask", "scored: 95", "land"], // no points, so no ride
     "over",
   ]);
   assert.equal(game.points, 10 + 85);

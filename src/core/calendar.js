@@ -35,3 +35,16 @@ export function untilMidnight(timestamp) {
   const minutes = Math.ceil((86400 - hour * 3600 - minute * 60 - second) / 60);
   return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
 }
+
+/**
+ * Whether a clock is right, give or take two minutes, going by when a server replied.
+ * @param {number} now what the clock says
+ * @param {string} date the reply's date header
+ * @param {string} [age] its age header, in seconds. The reply was kept somewhere for that long, and it isn't
+ *   clear whether its date is from before that or after
+ */
+export function isRightTime(now, date, age) {
+  const replied = Date.parse(date);
+  const times = [replied, replied + Number(age) * 1000];
+  return times.some((time) => Math.abs(now - time) < 120_000);
+}

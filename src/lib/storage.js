@@ -1,8 +1,11 @@
-// Values kept in this browser. Reading or writing can fail, for example when storage is full or blocked,
-// and the game carries on without it.
+// Values kept in this browser. Saving can fail, for example when storage is full or blocked.
+// The game still works then, but only remembers them until the page is closed.
+
+const unsaved = new Map(); // the texts that couldn't be saved
 
 /** The saved text, or "" if there is none. */
 export function readText(key) {
+  if (unsaved.has(key)) return unsaved.get(key);
   try {
     return localStorage.getItem(key) ?? "";
   } catch {
@@ -11,10 +14,11 @@ export function readText(key) {
 }
 
 export function writeText(key, text) {
+  unsaved.delete(key);
   try {
     localStorage.setItem(key, text);
   } catch {
-    // not saved
+    unsaved.set(key, text);
   }
 }
 
@@ -30,9 +34,10 @@ export function readJson(key, fallback = null) {
 export const writeJson = (key, value) => writeText(key, JSON.stringify(value));
 
 export function forget(key) {
+  unsaved.delete(key);
   try {
     localStorage.removeItem(key);
   } catch {
-    // nothing to forget
+    // it was never saved
   }
 }

@@ -9,6 +9,11 @@
   opacity: 0;
 }
 
+/* The play button is disabled by now. The others would open a box over the first prompt. */
+#title-screen.leaving button:enabled {
+  pointer-events: none;
+}
+
 /* ---- the title ---- */
 
 .title {

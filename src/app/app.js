@@ -12,7 +12,7 @@ import { forgetMissedAnswers, missedAnswers } from "../services/missed-answers.j
 import * as outbox from "../services/outbox.js";
 import { playerName } from "../services/player.js";
 import * as progress from "../services/progress.js";
-import { checkForNewSet, currentSet } from "../services/prompts.js";
+import * as prompts from "../services/prompts.js";
 import * as runs from "../services/runs.js";
 import * as stats from "../services/stats.js";
 import { setHum, setWind } from "../sound/ambience.js";
@@ -38,8 +38,8 @@ import { RunPresenter } from "./run-presenter.js";
 const scene = new Scene($("scene"), $("bruno"));
 
 const game = new Game({
+  onScore: saveProgress,
   onPhase(phase) {
-    if (phase === "land") saveProgress();
     run.showPhase(phase);
     if (phase === "over") results.show();
     testTools.setAnswering(phase === "ask");
@@ -52,18 +52,22 @@ const game = new Game({
 const run = new RunPresenter(game, scene);
 const results = new ResultsPresenter(game, scene, { onPlayAgain: restart });
 
-let isStarted = false; // the play button has been pressed
+let wantsToPlay = false; // the play button has been pressed
+let isStarted = false; // and there were prompts to play, so the title screen is behind us
 
-/** Starts everything. The first prompts have to be loaded by now. */
+/** Starts everything. The prompts arrive later. */
 export function startApp() {
   connectPage();
+  prompts.onChange(useNewPrompts);
   stats.onChange(useNewStats);
-  useCurrentSet();
   results.showLeaderboard();
-  sendWhatIsWaiting();
 
-  updateEverySecond();
-  setInterval(updateEverySecond, 1000);
+  sendWhatIsWaiting();
+  setInterval(sendWhatIsWaiting, 120_000); // not too often, in case the sheet has too much to do
+  addEventListener("online", sendWhatIsWaiting);
+
+  update();
+  setInterval(update, 1000);
 
   scene.resize();
   addEventListener("resize", () => scene.resize());
@@ -106,7 +110,10 @@ function connectPage() {
     onAnswer: (tier) => game.pretendAnswer(tier),
     onPause: () => (game.paused = !game.paused),
     onTimeOut: () => game.phase === "ask" && (game.clock = 0.05),
-    onReset: restart,
+    onReset() {
+      progress.forgetToday();
+      restart();
+    },
     missedAnswers,
     onClearMissed: forgetMissedAnswers,
   });
@@ -114,39 +121,38 @@ function connectPage() {
 
 // ---- starting a run ----
 
-async function play() {
+/** The play button. If the prompts aren't here yet, the run starts by itself once they are. */
+function play() {
   wake();
   sounds.click();
-  isStarted = true;
-  titleScreen.disablePlay();
-  useCurrentSet();
+  wantsToPlay = true;
+  if (!game.set) prompts.tryAgain();
+  update();
+}
 
-  const finished = progress.finishedRun(game.set);
+async function start() {
+  isStarted = true;
+  if (!progress.finishedRun(game.set.day)) await playIntro(scene);
+  openToday();
+}
+
+/** Opens today's prompts where the player left them: at their result, part way through, or at the first one. */
+function openToday() {
+  useCurrentSet(); // it may have turned midnight
+  const { day } = game.set;
+  const finished = progress.finishedRun(day);
+  const place = progress.savedPlace(day);
   if (finished) {
     enterGame(finished.points);
     game.showFinished(finished);
-    return;
-  }
-
-  await playIntro(scene);
-  useCurrentSet(); // it may have turned midnight
-  const place = progress.savedPlace(game.set);
-  if (place) {
+  } else if (place?.round < game.prompts.length) {
     enterGame(place.points);
     game.resume(place);
   } else {
-    startNewRun();
+    enterGame(0);
+    game.start();
   }
   screens.fadeIn();
-}
-
-/** Starts today's prompts from the first one. */
-function startNewRun() {
-  runs.release(); // one that finished but never got a name or a no
-  progress.forgetFinished();
-  progress.forgetPlace();
-  enterGame(0);
-  game.start();
 }
 
 /** Cuts to the building, with Bruno as far down as his points take him. */
@@ -165,48 +171,45 @@ async function restart() {
     hud.showPoints(game.points); // in case they were still running up
     await screens.fadeOut();
   }
-  useCurrentSet();
-  startNewRun();
-  screens.fadeIn();
+  openToday();
 }
 
-/** Switches to today's prompts, if they aren't the ones we have. */
+/** Switches to today's prompts, if they're here and aren't the ones we have. */
 function useCurrentSet() {
-  const set = currentSet();
-  if (set === game.set) return;
-  game.set = set;
-  stats.follow(set);
+  const { currentSet } = prompts;
+  if (!currentSet || currentSet === game.set) return;
+  // An older run that never got a name is sent when the page opens. At midnight that would be too soon, because
+  // another tab may still be asking for the name.
+  if (!game.set && runs.heldDate() !== currentSet.date) runs.release();
+  game.set = currentSet;
+  stats.follow(currentSet);
   stats.refresh();
 }
 
 // ---- saving and sending ----
 
-/** Keeps the player's place after each prompt. A whole run is also held for the leaderboard. */
+/** Keeps the player's place as soon as a prompt is scored. A whole run is also held for the leaderboard. */
 function saveProgress() {
-  const { log, points, prompts, round, set } = game;
+  const { log, points, round, set } = game;
   const { day, date, perDay } = set;
-  const played = round + 1;
+  if (!progress.canSave(day, prompts.currentDay())) return; // another tab is further than this one
 
-  if (played < prompts.length) {
-    progress.savePlace({ day, round: played, points, log });
-  } else {
-    progress.forgetPlace();
-    progress.saveFinished({ day, points, log, name: "" });
-  }
+  const played = round + 1;
+  if (played < set.prompts.length) progress.savePlace({ day, round: played, points, log });
+  else progress.saveFinished({ day, points, log, name: "" });
 
   // a bonus prompt isn't part of the run, since it scores nothing
   if (played === perDay) {
-    const answers = log.map(({ said }, i) => ({ prompt: prompts[i].q, answer: said }));
+    const answers = log.map(({ said }, i) => ({ prompt: set.prompts[i].q, answer: said }));
     runs.hold({ date, score: points, answers });
   }
 }
 
-/** Sends whatever an earlier visit left behind. */
+/** Sends whatever didn't get through earlier, or on an earlier visit. */
 function sendWhatIsWaiting() {
+  runs.send();
   outbox.send(outbox.FEEDBACK);
-  const heldDate = runs.heldDate();
-  if (heldDate && heldDate !== game.set.date) runs.release();
-  else runs.send();
+  sendIdeas();
 }
 
 /** An older version of the sheet's script would lose them, so they wait until it says it can save them. */
@@ -214,7 +217,13 @@ function sendIdeas() {
   if (stats.counts?.ideas) outbox.send(outbox.IDEAS);
 }
 
-/** New numbers have arrived from the sheet, or it couldn't be reached. */
+/** New prompts have arrived, or they couldn't be loaded. */
+function useNewPrompts() {
+  results.showLeaderboard();
+  update();
+}
+
+/** New numbers have arrived, or they couldn't be loaded. */
 function useNewStats() {
   results.showLeaderboard();
   if (stats.failed) return;
@@ -228,17 +237,28 @@ function useNewStats() {
 
 // ---- as time passes ----
 
-function updateEverySecond() {
-  checkForNewSet();
-  if (game.phase === "over") results.updateCountdown();
-  if (isStarted) return;
+/** Keeps up with the time and the prompts. */
+function update() {
+  prompts.checkForNewSet();
+  if (game.phase === "over") results.update();
+  if (!isStarted) updateTitle();
+}
+
+/** Keeps the title screen up to date. The run starts here, once the button has been pressed and there are prompts. */
+function updateTitle() {
   useCurrentSet();
-  titleScreen.setPlayLabel(playLabel());
+  if (prompts.hasFailed()) wantsToPlay = false;
+  titleScreen.setPlay(playLabel(), { isEnabled: !wantsToPlay });
+  // while the prompts were loading, the player may have gone to another tab or opened a box
+  if (wantsToPlay && game.set && titleScreen.isInView()) start();
 }
 
 function playLabel() {
-  if (progress.finishedRun(game.set)) return "See today's result";
-  const place = progress.savedPlace(game.set);
+  if (prompts.hasFailed()) return "Couldn't load. Try again";
+  if (wantsToPlay && !game.set) return "Loading...";
+  const day = prompts.currentDay();
+  if (progress.finishedRun(day)) return "See today's result";
+  const place = progress.savedPlace(day);
   return place ? `Back to prompt ${place.round + 1}` : "Start the run";
 }
 

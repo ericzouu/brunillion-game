@@ -1,7 +1,7 @@
 /* Colors, the browser defaults we change, and the layers that cover the whole window. */
 
 :root {
-  --font: "VT323", ui-monospace, monospace;
+  --font: "VT323", "VT323 stand-in", ui-monospace, monospace;
 
   --cream: #fff3dc; /* most text */
   --sand: #e6c9a0;

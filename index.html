@@ -31,15 +31,21 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- The day's prompts start loading here, so they're on their way before the scripts ask for them. -->
-    <link rel="preload" href="/api/today" as="fetch" crossorigin="anonymous" />
-    <link rel="preconnect" href="https://script.google.com" crossorigin />
-    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
+    <!--
+      These start loading right away, so they're here by the time the page needs them.
+      "no-cache" has the browser ask if what it saved is still right. Without it, going back to a tab
+      the next day could show the old prompts.
+    -->
+    <link rel="preload" href="/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      window.earlyReplies = {
+        "/api/today": fetch("/api/today", { cache: "no-cache" }),
+        "/api/stats": fetch("/api/stats", { cache: "no-cache" }),
+      };
+    </script>
 
     <!-- Everything shared comes first, then one file for each part of the page. -->
+    <link rel="stylesheet" href="styles/font.css" />
     <link rel="stylesheet" href="styles/base.css" />
     <link rel="stylesheet" href="styles/shared.css" />
     <link rel="stylesheet" href="styles/title-screen.css" />
@@ -53,11 +59,6 @@
     <link rel="stylesheet" href="styles/results-page.css" />
     <link rel="stylesheet" href="styles/dialogs.css" />
     <link rel="stylesheet" href="styles/test-tools.css" />
-
-    <!-- The modules with the longest chains of imports, so they load side by side. -->
-    <link rel="modulepreload" href="src/app/app.js" />
-    <link rel="modulepreload" href="src/scene/scene.js" />
-    <link rel="modulepreload" href="src/scene/scili/floor-plans.js" />
     <script type="module" src="src/main.js"></script>
   </head>
 
@@ -128,8 +129,8 @@
           </div>
           <button id="idea-button">Suggest a prompt</button>
         </div>
-        <button class="framed big-button" id="play-button">Start the run</button>
-        <button id="leaderboard-button" hidden>Leaderboard</button>
+        <button class="framed big-button" id="play-button" disabled>Loading...</button>
+        <button id="leaderboard-button">Leaderboard</button>
       </div>
     </section>
 

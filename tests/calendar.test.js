@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dateOfDay, dayNumber, untilMidnight } from "../src/core/calendar.js";
+import { FIRST_DATE } from "../src/config.js";
+import { dateOfDay, dayNumber, isRightTime, untilMidnight } from "../src/core/calendar.js";
 
-const FIRST_DATE = "2026-12-16";
 const dayAt = (time) => dayNumber(Date.parse(time), FIRST_DATE);
 
 test("the day changes at midnight in Providence", () => {
@@ -27,4 +27,17 @@ test("counts down to midnight", () => {
   assert.equal(left("2026-12-16T05:00:00Z"), "24h 0m");
   assert.equal(left("2026-12-16T23:30:00Z"), "5h 30m");
   assert.equal(left("2026-12-17T04:59:30Z"), "1m");
+});
+
+test("a clock is right when it agrees with a server's reply", () => {
+  const noon = Date.parse("2026-12-16T12:00:00Z");
+  const date = "Wed, 16 Dec 2026 12:00:00 GMT";
+  assert.ok(isRightTime(noon + 90_000, date));
+  assert.ok(!isRightTime(noon + 150_000, date));
+  assert.ok(!isRightTime(noon, null));
+
+  // the reply was kept for two hours, so it's from noon or from ten
+  assert.ok(isRightTime(noon, "Wed, 16 Dec 2026 10:00:00 GMT", "7200"));
+  assert.ok(isRightTime(noon, date, "7200"));
+  assert.ok(!isRightTime(noon, "Wed, 16 Dec 2026 11:00:00 GMT", "7200"));
 });

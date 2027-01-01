@@ -2,74 +2,116 @@
 //
 // A set is { day, date, perDay, prompts }: the day's number, its date, and its prompts ready to be answered.
 
+import { FIRST_DATE } from "../config.js";
 import { preparePrompt } from "../core/answers.js";
-import { dateOfDay, dayNumber, untilMidnight } from "../core/calendar.js";
+import { dateOfDay, dayNumber, isRightTime, untilMidnight } from "../core/calendar.js";
 import { isLocal, previewDay } from "../environment.js";
+import { getReply } from "../lib/early-replies.js";
 import { forget, readText, writeText } from "../lib/storage.js";
 
 const ADDRESS = "/api/today";
 const PASSWORD_KEY = "brunillion-preview";
-const TWO_MINUTES = 120_000;
 
-const sets = new Map(); // every set the server has sent, by day number
-let latest = null;
-let firstDate = ""; // the date of day 0
+// when today's prompts don't arrive, we try again soon a few times, and then less often. Times are in ms
+const TOO_LONG = 15_000;
+const SOON = 2000;
+const LATER = 30_000;
+const A_FEW_TRIES = 3;
+
+/** The set to play, or null until the first one arrives. At midnight it's the old one until the new one is here. */
+export let currentSet = null;
+
+let preview = previewDay; // dropped if its password is wrong
 let clockError = 0; // how far off this computer's clock is, if it's badly set
-let asking = false; // one request at a time, with a pause before the next
+let isAsking = false;
+let failures = 0; // tries in a row that didn't get today's prompts
+let askAgainAt = 0;
+let notify = () => {};
 
-const now = () => Date.now() + clockError;
-const today = () => previewDay ?? dayNumber(now(), firstDate);
+/** The time, even if this computer's clock is badly set. */
+export const now = () => Date.now() + clockError;
+
+const today = () => preview ?? dayNumber(now(), FIRST_DATE);
+const hasToday = () => currentSet?.day === today();
+
+/** The number of the day to play. It's known before its prompts arrive. */
+export const currentDay = () => currentSet?.day ?? today();
+
+/** Like "5h 12m". It stays at "0m" while the next prompts are late. */
+export const timeUntilNextSet = () => (hasToday() ? untilMidnight(now()) : "0m");
+
+/** There's nothing to play, even after a few tries. */
+export const hasFailed = () => !currentSet && failures >= A_FEW_TRIES;
+
+/** Calls `listener` when prompts arrive, or when they fail to. */
+export function onChange(listener) {
+  notify = listener;
+}
+
+/** Gets today's prompts if they aren't here. Call it often, so new ones arrive soon after midnight. */
+export async function checkForNewSet() {
+  if (isAsking || hasToday() || performance.now() < askAgainAt) return;
+  isAsking = true;
+  try {
+    await inTime(ask());
+  } catch (error) {
+    console.warn(error); // no connection, trouble at the server, or a mistake in the prompts
+  }
+  isAsking = false;
+
+  failures = hasToday() ? 0 : failures + 1;
+  askAgainAt = performance.now() + (failures < A_FEW_TRIES ? SOON : LATER);
+  notify();
+}
+
+/** Tries again right away. */
+export function tryAgain() {
+  failures = 0;
+  askAgainAt = 0;
+  checkForNewSet();
+}
+
+/** Fails if something takes too long, so that we can try again. */
+function inTime(work) {
+  const error = new Error("The prompts took too long");
+  return Promise.race([work, new Promise((_, fail) => setTimeout(fail, TOO_LONG, error))]);
+}
+
+async function ask() {
+  const response = await (preview === null ? getReply(ADDRESS) : askPreview());
+  if (!response.ok) throw new Error(`The prompts didn't load (${response.status})`);
+  addSet(await response.json());
+  await checkClock(response);
+}
+
+/** Other days on the live site need a password, which is remembered once it works. */
+async function askPreview() {
+  const password = isLocal ? "" : readText(PASSWORD_KEY) || window.prompt("Preview password") || "";
+  const headers = { "x-preview": password };
+  const response = await fetch(`${ADDRESS}?day=${preview + 1}`, { headers });
+  if (response.ok && password) writeText(PASSWORD_KEY, password);
+  if (response.status === 401) {
+    alert("That preview password didn't work. Refresh to try again.");
+    forget(PASSWORD_KEY);
+    preview = null; // today's prompts don't need one
+  }
+  return response;
+}
 
 function addSet({ day, perDay, prompts }) {
-  if (!sets.has(day)) {
-    const date = dateOfDay(day, firstDate);
-    sets.set(day, { day, date, perDay, prompts: prompts.map(preparePrompt) });
-  }
-  latest = sets.get(day);
+  if (day <= currentSet?.day) return; // we have it already, or a later one
+  const date = dateOfDay(day, FIRST_DATE);
+  currentSet = { day, date, perDay, prompts: prompts.map(preparePrompt) };
 }
 
-/** Gets today's set. This has to finish before anything else here is used, and it throws if it can't. */
-export async function loadFirstSet() {
-  const response = await fetch(ADDRESS);
-  if (!response.ok) throw new Error(`The prompts didn't load (${response.status})`);
-  const data = await response.json();
-  firstDate = data.first;
-  const difference = data.now - Date.now();
-  if (Math.abs(difference) > TWO_MINUTES) clockError = difference;
-  addSet(data);
+/** Compares this computer's clock with the server's. Only if it's off do we ask what time it is. */
+async function checkClock({ headers }) {
+  const isRight = isRightTime(Date.now(), headers.get("date"), headers.get("age"));
+  clockError = isRight ? 0 : (await askTime()) - Date.now();
 }
 
-/** The set to play now. At midnight it's still the old one, until the new prompts have arrived. */
-export const currentSet = () => sets.get(today()) ?? latest;
-
-export const timeUntilNextSet = () => untilMidnight(now());
-
-/** Gets the new prompts if the day has changed. Call it often, so they're here soon after midnight. */
-export async function checkForNewSet() {
-  if (asking || sets.has(today())) return;
-  asking = true;
-  const askAgainAfter = (ms) => setTimeout(() => (asking = false), ms);
-  try {
-    const password = previewDay !== null && !isLocal ? askPassword() : "";
-    if (password === null) return;
-    const response = await fetch(
-      previewDay === null ? ADDRESS : `${ADDRESS}?day=${previewDay + 1}`,
-      password ? { headers: { "x-preview": password } } : {},
-    );
-    if (response.status === 401) {
-      forget(PASSWORD_KEY);
-      alert("That preview password didn't work. Refresh to try again.");
-      return;
-    }
-    if (!response.ok) throw new Error(`The new prompts didn't load (${response.status})`);
-    const data = await response.json();
-    if (password) writeText(PASSWORD_KEY, password);
-    addSet(data);
-    askAgainAfter(5000);
-  } catch {
-    askAgainAfter(15000);
-  }
+async function askTime() {
+  const response = await fetch(`${ADDRESS}?clock`);
+  const { now: time } = await response.json();
+  return time;
 }
-
-/** Other days on the live site need a password, which is remembered once it works. Null if none is given. */
-const askPassword = () => readText(PASSWORD_KEY) || window.prompt("Preview password") || null;

@@ -36,11 +36,7 @@ export function release(name = "") {
   send();
 }
 
-/** Sends finished runs, once the sheet has shown that it can count them, then gets the new numbers. */
+/** Sends finished runs. If any got through, the sheet has new numbers. */
 export async function send() {
-  if (outbox.isEmpty(outbox.RUNS)) return;
-  if (!stats.counts) await stats.refresh();
-  if (!stats.counts) return;
-  await outbox.send(outbox.RUNS);
-  await stats.refresh();
+  if (await outbox.send(outbox.RUNS)) stats.refreshFromSheet();
 }

@@ -32,7 +32,8 @@ export class Game {
 
   /**
    * @param listener Told what happens, so it can decide what to show:
-   *   onPhase(phase), onClock(secondsLeft), onMiss(text) and onSuggest(text, name).
+   *   onPhase(phase), onClock(secondsLeft), onMiss(text), onSuggest(text, name), and onScore() as soon as
+   *   a prompt's points are in.
    */
   constructor(listener) {
     this.#listener = listener;
@@ -159,6 +160,7 @@ export class Game {
     this.points += pts;
     this.log.push({ said: said || name, name, pts, color });
     this.result = { ...outcome, tier: TIERS.indexOf(outcome), said, note: cheer || note };
+    this.#listener.onScore();
     this.#enter(pts ? "ride" : "land");
   }
 }
