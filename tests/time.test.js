@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { startLoop } from "../src/lib/time.js";
+import { startLoop, waitForFrame } from "../src/lib/time.js";
 
 /** Runs the loop for a second, and returns how many seconds each frame was told had passed. */
 function runForASecond({ repaints, isCalm }) {
@@ -22,6 +22,22 @@ test("a calm scene is drawn 30 times a second, even on a faster screen, and a mo
   assert.equal(runForASecond({ repaints: 60, isCalm: true }).length, 30);
   assert.equal(runForASecond({ repaints: 120, isCalm: true }).length, 30);
   assert.equal(runForASecond({ repaints: 120, isCalm: false }).length, 120);
+});
+
+test("waiting for a frame takes until the player is back in the tab", async () => {
+  let repaint;
+  globalThis.requestAnimationFrame = (callback) => (repaint = callback);
+  globalThis.document = { hidden: true };
+  let isSeen = false;
+  const waiting = waitForFrame().then(() => (isSeen = true));
+
+  repaint(); // some browsers do this now and then in a hidden tab
+  await new Promise(setImmediate);
+  assert.equal(isSeen, false);
+
+  document.hidden = false;
+  repaint();
+  await waiting;
 });
 
 test("no time gets lost between calm frames", () => {

@@ -2,6 +2,13 @@
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Waits for a frame that the player sees. If they're in another tab, that's the first one when they're back. */
+export async function waitForFrame() {
+  do {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  } while (document.hidden); // Firefox draws a few in a hidden tab too
+}
+
 /** The least time between frames while it's calm, in ms. It's a little under a 30th of a second. */
 const CALM_FRAME = 30;
 

@@ -234,16 +234,14 @@ function paintGrass({ rect, random, pick }, width) {
  */
 function cutOut(picture, top, emptySky) {
   const { width, height } = emptySky;
-  const cutout = createCanvas(width, height);
-  const context = cutout.getContext("2d");
-  context.drawImage(picture, 0, -top);
-  const image = context.getImageData(0, 0, width, height); // Chrome warns if the picture itself is read twice
+  const image = picture.getContext("2d").getImageData(0, top, width, height);
   const pixels = new Uint32Array(image.data.buffer); // one number for each pixel
   const sky = new Uint32Array(emptySky.data.buffer);
   for (let i = 0; i < pixels.length; i++) {
     const isSciLi = Math.abs((i % width) - width / 2 - 143) < 62;
     if (isSciLi || pixels[i] === sky[i]) pixels[i] = 0;
   }
-  context.putImageData(image, 0, 0);
+  const cutout = createCanvas(width, height);
+  cutout.getContext("2d").putImageData(image, 0, 0);
   return cutout;
 }

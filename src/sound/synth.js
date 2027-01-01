@@ -8,9 +8,11 @@ const VOLUME = 0.5;
 const SILENCE = 0.0001; // a volume can't glide to 0
 
 let audio = null; // the AudioContext, once the player has done something. Browsers don't allow sound before that
+let startedAt; // when that was, or when it last went on after a pause, in ms
 let output; // everything plays through this
 let noise; // two seconds of static
 let muted = readText(MUTED_KEY) === "1";
+let paused = false;
 
 export const isMuted = () => muted;
 
@@ -22,12 +24,26 @@ export function setMuted(value) {
 
 /** Turns the sound on. Call this when the player clicks or presses something. */
 export function wake() {
+  if (!window.AudioContext) return; // some browsers can't make sound, and the game works without
   if (!audio) createAudio();
   if (audio.state !== "running") audio.resume(); // iPhones interrupt it for phone calls
 }
 
+/** Stops every sound where it is, or lets them go on. */
+export function setPaused(value) {
+  if (!audio || paused === value) return;
+  paused = value;
+  if (paused) {
+    audio.suspend();
+  } else {
+    audio.resume();
+    startedAt = performance.now();
+  }
+}
+
 function createAudio() {
   audio = new AudioContext();
+  startedAt = performance.now();
   output = createGain(muted ? 0 : VOLUME);
   output.connect(audio.createDynamicsCompressor()).connect(audio.destination);
 
@@ -41,6 +57,14 @@ function createGain(value) {
   gain.gain.value = value;
   return gain;
 }
+
+/**
+ * Whether a sound made now can be heard now. While the sound is stopped, by a phone call for example, its clock stands
+ * still, and everything made in the meantime would play at once afterwards. It takes a moment to start, so the first
+ * second counts too.
+ */
+export const canPlay = () =>
+  audio && (audio.state === "running" || performance.now() - startedAt < 1000);
 
 /** Moves a setting, like a volume or a pitch, smoothly to a new value. `time` is in seconds. */
 export function glide(setting, value, time) {
@@ -61,7 +85,7 @@ export function playNote(
   pitch,
   { at = 0, length, volume = 0.2, wave = "triangle", slideTo = pitch },
 ) {
-  if (!audio) return;
+  if (!canPlay()) return;
   const start = audio.currentTime + at;
   const end = start + length;
 
@@ -89,7 +113,7 @@ export function playNote(
  * @param {number} burst.volume from 0 to 1
  */
 export function playNoise(tone, { at = 0, length, volume }) {
-  if (!audio) return;
+  if (!canPlay()) return;
   const start = audio.currentTime + at;
   const end = start + length;
 

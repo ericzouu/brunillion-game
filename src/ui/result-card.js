@@ -1,6 +1,7 @@
 // How an answer did: its tier, what it's worth and a comment, with the button that moves on.
 
 import { paintBadge } from "../art/badges.js";
+import { IN_MEMORY } from "../lib/canvas.js";
 import { $, replay } from "../lib/dom.js";
 
 const FADE_TIME = 560; // ms, as long as it takes in the styles
@@ -48,7 +49,7 @@ function showBadge(tier) {
   const picture = paintBadge(tier);
   badge.width = picture.width; // this clears the last one too
   badge.height = picture.height;
-  badge.getContext("2d").drawImage(picture, 0, 0);
+  badge.getContext("2d", IN_MEMORY).drawImage(picture, 0, 0);
 }
 
 export const focusNext = () => next.focus({ preventScroll: true });

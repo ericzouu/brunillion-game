@@ -8,7 +8,6 @@ import { saveMissedAnswer } from "../services/missed-answers.js";
 import { hushWind, startWind } from "../sound/ambience.js";
 import { resetHeartbeat, updateHeartbeat } from "../sound/heartbeat.js";
 import * as sounds from "../sound/sounds.js";
-import { wake } from "../sound/synth.js";
 import * as answerBar from "../ui/answer-bar.js";
 import * as answerTag from "../ui/answer-tag.js";
 import * as feedbackForm from "../ui/feedback-form.js";
@@ -29,12 +28,7 @@ export class RunPresenter {
     this.#game = game;
     this.#scene = scene;
     resultCard.init({ onNext: () => this.#moveOn() });
-    answerBar.init({
-      onSubmit(text) {
-        wake();
-        game.submit(text);
-      },
-    });
+    answerBar.init({ onSubmit: (text) => game.submit(text) });
   }
 
   showPhase(phase) {

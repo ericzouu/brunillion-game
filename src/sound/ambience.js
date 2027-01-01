@@ -1,15 +1,19 @@
 // The sounds that go on in the background: the building's hum, and air rushing past the elevator.
+//
+// They're set on every frame, but not while the sound is stopped. Its clock stands still then, and it would keep every
+// one of those settings for later.
 
 import { clamp } from "../lib/numbers.js";
-import { createBus, glide, startDrone, startNoise } from "./synth.js";
+import { canPlay, createBus, glide, startDrone, startNoise } from "./synth.js";
 
 let hum = null;
 let wind = null;
 
 /** A low hum that gets louder toward the basement. `depth` goes from 0 at the roof to 1. */
 export function setHum(depth) {
+  if (!canPlay()) return;
   hum ??= startNoise({ filter: "lowpass", pitch: 130 });
-  if (hum) hum.volume.value = clamp(depth * 0.6, 0, 0.55);
+  hum.volume.value = clamp(depth * 0.6, 0, 0.55);
 }
 
 /** Starts the wind for a new ride. It's silent until the elevator gets going. */
@@ -26,7 +30,7 @@ export function startWind() {
 
 /** Makes the wind follow how fast the elevator is really falling, in art pixels a second. */
 export function setWind(speed) {
-  if (!wind) return;
+  if (!wind || !canPlay()) return;
   const { air, drone } = wind;
   const strength = clamp(speed / 220, 0, 1);
   glide(air.volume, strength * 0.62, 0.03);

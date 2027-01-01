@@ -47,7 +47,7 @@ The game is plain HTML, CSS and JavaScript modules, with no framework. For the l
 | `src/lib`      | Small helpers                                                               |
 | `styles`       | One stylesheet for each part of the page, plus the shared ones              |
 | `fonts`        | The game's font, VT323, and its license                                     |
-| `tests`        | Tests for the rules, services, frame loop, build and the sheet's script     |
+| `tests`        | Tests for the rules, services, sound, frame loop, build and sheet's script  |
 
 Imports only go one way:
 

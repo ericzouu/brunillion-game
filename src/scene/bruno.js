@@ -3,6 +3,7 @@
 
 import { BEAR_SIZE, bearPicture } from "../art/bear.js";
 import { reducedMotion } from "../environment.js";
+import { IN_MEMORY } from "../lib/canvas.js";
 import { SCALE } from "../lib/layout.js";
 import { clamp } from "../lib/numbers.js";
 
@@ -33,7 +34,7 @@ export class Bruno {
   #strainsUntil = 0;
 
   constructor(canvas) {
-    this.#layer = canvas.getContext("2d");
+    this.#layer = canvas.getContext("2d", IN_MEMORY);
   }
 
   /** Where he looks like he is, with his bobbing. */

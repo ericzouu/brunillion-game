@@ -6,7 +6,7 @@ import { Game } from "../core/game.js";
 import { updateRarity } from "../core/rarity.js";
 import { isTesting, reducedMotion } from "../environment.js";
 import { $ } from "../lib/dom.js";
-import { startLoop } from "../lib/time.js";
+import { startLoop, waitForFrame } from "../lib/time.js";
 import { Scene } from "../scene/scene.js";
 import { forgetMissedAnswers, missedAnswers } from "../services/missed-answers.js";
 import * as outbox from "../services/outbox.js";
@@ -17,7 +17,7 @@ import * as runs from "../services/runs.js";
 import * as stats from "../services/stats.js";
 import { setHum, setWind } from "../sound/ambience.js";
 import * as sounds from "../sound/sounds.js";
-import { isMuted, setMuted, wake } from "../sound/synth.js";
+import { isMuted, setMuted, setPaused, wake } from "../sound/synth.js";
 import * as answerBar from "../ui/answer-bar.js";
 import * as answerTag from "../ui/answer-tag.js";
 import * as feedbackForm from "../ui/feedback-form.js";
@@ -54,6 +54,7 @@ const results = new ResultsPresenter(game, scene, { onPlayAgain: restart });
 
 let wantsToPlay = false; // the play button has been pressed
 let isStarted = false; // and there were prompts to play, so the title screen is behind us
+let hiddenAt = Date.now(); // when this tab was last hidden, or opened, in ms
 
 /** Starts everything. The prompts arrive later. */
 export function startApp() {
@@ -66,6 +67,16 @@ export function startApp() {
   setInterval(sendWhatIsWaiting, 120_000); // not too often, in case the sheet has too much to do
   addEventListener("online", sendWhatIsWaiting);
 
+  // The hum and the wind go on until a frame turns them down, and a hidden tab hardly draws any.
+  document.addEventListener("visibilitychange", () => setPaused(document.hidden));
+
+  // Others play on while this player is away, so the title screen's leaderboard catches up. It can take a few requests,
+  // so a short visit to another tab doesn't count. The results page doesn't do this: its score curve would grow again.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (!isStarted && Date.now() - hiddenAt > 60_000) stats.refresh();
+  });
+
   update();
   setInterval(update, 1000);
 
@@ -75,13 +86,16 @@ export function startApp() {
 }
 
 function connectPage() {
+  // Every press wakes the sound. So does Enter in the answer box, because browsers make a click of it.
+  // With `true` this comes before the button's own work, so the press itself is heard.
+  addEventListener("click", wake, true);
+
   keyboardFit.init();
   titleScreen.init({ onPlay: play });
 
   soundButton.show(isMuted());
   soundButton.init({
     onToggle() {
-      wake();
       setMuted(!isMuted());
       soundButton.show(isMuted());
       if (!isMuted()) sounds.click();
@@ -123,7 +137,6 @@ function connectPage() {
 
 /** The play button. If the prompts aren't here yet, the run starts by itself once they are. */
 function play() {
-  wake();
   sounds.click();
   wantsToPlay = true;
   if (!game.set) prompts.tryAgain();
@@ -137,7 +150,10 @@ async function start() {
 }
 
 /** Opens today's prompts where the player left them: at their result, part way through, or at the first one. */
-function openToday() {
+async function openToday() {
+  // The first frame after a visit to another tab counts all the time spent there. If the run began before that frame,
+  // the time would be taken off the prompt.
+  await waitForFrame();
   useCurrentSet(); // it may have turned midnight
   const { day } = game.set;
   const finished = progress.finishedRun(day);
@@ -263,6 +279,7 @@ function playLabel() {
 }
 
 function drawFrame(now, elapsed) {
+  setPaused(document.hidden); // some browsers draw a frame before they say that the player is back
   const dt = Math.min(0.1, elapsed); // so nothing jumps after a pause
   scene.moveElevator(now, dt);
   setWind(scene.speed);

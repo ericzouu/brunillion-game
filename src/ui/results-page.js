@@ -9,6 +9,8 @@ const copy = $("copy-button");
 const playAgain = $("play-again-button");
 const nextSetNote = $("next-set-note");
 
+let lastTop = 0; // how far down the page was when it last scrolled
+
 /**
  * @param {object} options
  * @param {Function} options.shareText gives the text to copy
@@ -26,10 +28,9 @@ export function init({ shareText, onPlayAgain, onScroll }) {
   });
   playAgain.addEventListener("click", onPlayAgain);
 
-  let last = 0;
   page.addEventListener("scroll", () => {
-    onScroll(page.scrollTop - last);
-    last = page.scrollTop;
+    onScroll(page.scrollTop - lastTop);
+    lastTop = page.scrollTop;
   });
 }
 
@@ -50,6 +51,7 @@ export function show({ points, maxPoints, floor, reachedBasement, log }) {
   $("rank-note").textContent = reachedBasement ? "Bruno reached the donuts." : rank.note;
   $("run-log").replaceChildren(...log.map(makeLane));
   copy.textContent = "Copy result";
+  lastTop = 0; // it goes back to the top without taking Bruno along
   page.scrollTop = 0;
   page.focus(); // so that the arrow keys scroll it
 }

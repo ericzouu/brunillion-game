@@ -1,7 +1,17 @@
 // Small helpers for drawing pixel art.
 
-export const createCanvas = (width, height) =>
-  Object.assign(document.createElement("canvas"), { width, height });
+/**
+ * For a canvas that isn't painted again every frame. On the graphics card it would be empty once the card's driver has
+ * restarted. Browsers keep it in ordinary memory if they're told that it's read often.
+ */
+export const IN_MEMORY = { willReadFrequently: true };
+
+/** A picture to paint once and copy from. Its drawing context is there already, so `getContext("2d")` gives that one. */
+export function createCanvas(width, height) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d", IN_MEMORY);
+  return canvas;
+}
 
 /** An oval made of whole pixels, so its edge stays crisp when the scene is enlarged. */
 export function fillOval(context, x, y, radiusX, radiusY, color) {
