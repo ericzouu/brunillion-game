@@ -71,7 +71,7 @@ export function startApp() {
 
   scene.resize();
   addEventListener("resize", () => scene.resize());
-  startLoop(drawFrame, () => scene.isCalm);
+  startLoop(drawFrame, () => scene.isCalm && !hud.isCounting());
 }
 
 function connectPage() {

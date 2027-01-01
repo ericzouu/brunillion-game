@@ -1,6 +1,6 @@
 // The readouts along the top during a run: the floor, the points, and a square for each prompt.
 
-import { $, make } from "../lib/dom.js";
+import { $, make, setText } from "../lib/dom.js";
 import { clamp } from "../lib/numbers.js";
 
 const COUNT_TIME = 520; // ms
@@ -9,7 +9,7 @@ let points = 0;
 let count = null; // the points while they run up: { from, to, startedAt, lastTick, onTick }
 
 export function showFloor(name) {
-  $("floor").textContent = name;
+  setText($("floor"), name);
 }
 
 /**
@@ -42,6 +42,9 @@ export function showPoints(value) {
 export function countPointsTo(value, onTick) {
   count = { from: points, to: value, startedAt: performance.now(), lastTick: 0, onTick };
 }
+
+/** Whether the points are running up. */
+export const isCounting = () => count !== null;
 
 /** Moves the points along, if they're running up. */
 export function update(now) {

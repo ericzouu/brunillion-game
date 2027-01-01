@@ -5,7 +5,7 @@ import { $ } from "../lib/dom.js";
 import { clamp } from "../lib/numbers.js";
 
 const HEIGHT_ABOVE_FLOOR = 238;
-const EDGE_LEFT = 12; // room to keep at the sides
+const EDGE_LEFT = 12; // room to keep at the sides. The styles make the tag narrow enough for it
 const EDGE_RIGHT = 44;
 
 const tag = $("answer-tag");

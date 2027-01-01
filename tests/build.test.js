@@ -28,6 +28,16 @@ test("a finished page only asks for files that are on the site", () => {
   }
 });
 
+test("labels and descriptions only point at elements that are on the page", () => {
+  for (const page of pages) {
+    const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+    const links = page.matchAll(/\s(for|aria-labelledby|aria-describedby)="([^"]+)"/g);
+    for (const [, attribute, list] of links) {
+      for (const id of list.split(" ")) assert.ok(ids.has(id), `${attribute} looks for #${id}`);
+    }
+  }
+});
+
 test("comments stay out of a finished page", () => {
   for (const page of pages) assert.ok(!page.includes("<!--"));
 });

@@ -153,3 +153,18 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* Windows' high contrast mode leaves out shadows, and those draw all our edges */
+@media (forced-colors: active) {
+  button,
+  input,
+  select,
+  dialog,
+  .framed {
+    border: 1px solid !important;
+  }
+
+  input:focus {
+    outline: 3px solid !important;
+  }
+}

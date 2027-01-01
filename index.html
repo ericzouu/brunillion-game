@@ -173,6 +173,7 @@
               placeholder="Your answer"
               maxlength="60"
               autocomplete="off"
+              autocorrect="off"
             />
             <label for="feedback-tier">should be</label>
             <select id="feedback-tier" required></select>
@@ -197,7 +198,14 @@
 
       <button class="framed big-button" id="next-button" hidden>Next prompt</button>
 
-      <div id="results-page" hidden>
+      <!-- This gets the focus, and screen readers then say its name: the floor, the points and the rank. -->
+      <div
+        id="results-page"
+        tabindex="-1"
+        role="region"
+        aria-labelledby="final-floor final-points max-points rank"
+        hidden
+      >
         <div class="results-content">
           <div class="results-heading">
             <span class="label">Run complete</span>
@@ -218,6 +226,7 @@
                 maxlength="16"
                 autocomplete="nickname"
                 autocapitalize="words"
+                autocorrect="off"
                 spellcheck="false"
                 enterkeyhint="done"
               />
@@ -272,10 +281,11 @@
           <div class="answer-field">
             <input
               id="answer-input"
-              aria-label="Your answer"
+              aria-labelledby="prompt-text"
               placeholder="Name one"
               autocomplete="off"
               autocapitalize="off"
+              autocorrect="off"
               spellcheck="false"
             />
             <div class="fuse"><i id="fuse"></i></div>
@@ -289,7 +299,8 @@
 
     <dialog id="full-leaderboard" aria-labelledby="full-leaderboard-title">
       <h2 id="full-leaderboard-title">Leaderboard</h2>
-      <ol class="runners"></ol>
+      <!-- The tabindex lets the keyboard scroll the list in Safari too. -->
+      <ol class="runners" tabindex="0"></ol>
       <p class="runners-note"></p>
       <div class="dialog-buttons">
         <button id="full-leaderboard-close" autofocus>Close</button>

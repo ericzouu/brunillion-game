@@ -1,7 +1,7 @@
 // The answer box along the bottom, with its timer and the message above it.
 
 import { ANSWER_SECONDS } from "../config.js";
-import { $, make } from "../lib/dom.js";
+import { $, make, setText } from "../lib/dom.js";
 
 const LOW = 5; // seconds left when it all turns red
 const HONEY_HEIGHT = 42; // in a full jar, in pixels
@@ -31,7 +31,7 @@ export const typedText = () => input.value;
 export function showTime(secondsLeft) {
   const share = Math.max(0, secondsLeft / ANSWER_SECONDS);
   const seconds = Math.max(0, Math.ceil(secondsLeft));
-  $("seconds-left").textContent = seconds;
+  setText($("seconds-left"), seconds);
   $("honey").style.height = `${share * HONEY_HEIGHT}px`;
   $("fuse").style.width = `${share * 100}%`;
   $("answer-bar").classList.toggle("low", seconds <= LOW);

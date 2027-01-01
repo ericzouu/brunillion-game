@@ -18,7 +18,7 @@ export function init({ onOpen }) {
   for (const button of [menuButton, ...moreButtons]) {
     button.addEventListener("click", () => {
       everyone.showModal();
-      everyone.scrollTop = 0;
+      everyone.querySelector(".runners").scrollTop = 0;
       onOpen();
     });
   }

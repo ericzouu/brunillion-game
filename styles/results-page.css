@@ -8,6 +8,11 @@
   background: rgba(6, 24, 22, 0.95);
 }
 
+/* it has the focus so that the keys scroll it, and that needs no ring */
+#results-page:focus {
+  outline: 0;
+}
+
 .results-content {
   width: min(600px, calc(100% - 36px));
   margin: 0 auto;

@@ -1,6 +1,6 @@
 // The title screen's menu.
 
-import { $ } from "../lib/dom.js";
+import { $, setText } from "../lib/dom.js";
 
 const play = $("play-button");
 const menu = document.querySelector(".menu");
@@ -11,7 +11,7 @@ export function init({ onPlay }) {
 
 /** What the play button says, and whether it can be pressed. */
 export function setPlay(label, { isEnabled }) {
-  play.textContent = label;
+  setText(play, label); // Safari loses a press if the text is written during it
   play.disabled = !isEnabled;
 }
 

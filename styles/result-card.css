@@ -7,31 +7,36 @@
   position: absolute;
   left: 0;
   top: 0;
+  max-width: calc(100% - 56px); /* answer-tag.js keeps this much free at the sides */
   padding: 13px 24px;
   pointer-events: none;
   font-size: 30px;
   line-height: 1;
   text-align: center;
+  text-wrap: balance;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   text-indent: 0.12em;
-  white-space: nowrap;
   color: color-mix(in srgb, var(--tier-color) 65%, var(--cream));
   text-shadow: 0 0 14px var(--tier-color);
 }
 
 /* ---- the result ---- */
 
+/* It fills the window below the readouts. If there are more lines than fit, they scroll and pass behind the button. */
 #result-card {
+  --button-room: calc(12vh + 60px); /* what #next-button takes at the bottom */
   position: absolute;
-  top: 22vh;
-  left: 0;
-  right: 0;
+  inset: 72px 0 0;
   display: grid;
   justify-items: center;
-  padding: 0 16px;
+  align-content: start;
+  padding: calc(22vh - 72px) 16px var(--button-room);
+  scroll-padding-bottom: var(--button-room);
+  overflow-x: hidden; /* the lines are larger for a moment when they come in */
+  overflow-y: auto;
+  scrollbar-color: var(--fern) transparent;
   text-align: center;
-  pointer-events: none;
   visibility: hidden;
 }
 
@@ -67,6 +72,7 @@
 }
 
 #result-answer {
+  max-width: 600px; /* any wider, and Bruno would sit on the first letters */
   margin-top: 20px;
   font-size: 25px;
   font-style: normal;
@@ -170,7 +176,8 @@
 
 @media (max-width: 480px), (max-height: 720px) {
   #result-card {
-    top: max(96px, 15vh);
+    --button-room: 90px;
+    padding-top: max(24px, 15vh - 72px);
   }
 
   #result-badge {
@@ -218,5 +225,12 @@
 
   #next-button {
     font-size: 25px;
+  }
+}
+
+/* a phone held sideways, or a page that's zoomed in */
+@media (max-height: 479px) {
+  #result-badge {
+    display: none; /* the points need its room */
   }
 }

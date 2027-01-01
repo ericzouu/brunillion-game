@@ -12,6 +12,8 @@ const next = $("next-button");
 
 export function init({ onNext }) {
   next.addEventListener("click", onNext);
+  // over the button the wheel wouldn't scroll the card, and that's where the last click left the mouse
+  next.addEventListener("wheel", ({ deltaY }) => card.scrollBy(0, deltaY));
 }
 
 /**
@@ -32,6 +34,7 @@ export function show({ name, tier, said, pts, note, color = NO_TIER_COLOR }, nex
   $("result-points").textContent = `+${pts} pts`;
   $("result-note").textContent = note;
   card.classList.remove("leaving");
+  card.scrollTop = 0;
   replay(card, "showing");
 
   next.textContent = nextLabel;

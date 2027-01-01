@@ -1,6 +1,6 @@
 // The card with the prompt on it, and the countdown under it while there's time to read.
 
-import { $ } from "../lib/dom.js";
+import { $, setText } from "../lib/dom.js";
 
 /** @param {string} label like "Prompt 3 of 7" */
 export function show(label, question) {
@@ -9,5 +9,5 @@ export function show(label, question) {
 }
 
 export function showCountdown(seconds) {
-  $("countdown-seconds").textContent = Math.max(0, Math.ceil(seconds));
+  setText($("countdown-seconds"), Math.max(0, Math.ceil(seconds)));
 }

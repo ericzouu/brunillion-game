@@ -51,6 +51,7 @@ export function show({ points, maxPoints, floor, reachedBasement, log }) {
   $("run-log").replaceChildren(...log.map(makeLane));
   copy.textContent = "Copy result";
   page.scrollTop = 0;
+  page.focus(); // so that the arrow keys scroll it
 }
 
 /** A line that hangs down further the rarer the answer was. */

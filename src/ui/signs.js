@@ -4,7 +4,7 @@
 
 import { FLOORS, TIERS } from "../config.js";
 import { FLOOR_HEIGHT, floorIndex, isOnRoof } from "../core/building.js";
-import { $, make } from "../lib/dom.js";
+import { $, make, setText } from "../lib/dom.js";
 import { isWide, SCALE } from "../lib/layout.js";
 import { clamp } from "../lib/numbers.js";
 
@@ -58,7 +58,8 @@ export function update({ cameraY, height, shaftX, elevator, dusk }) {
     bottom: height,
     onPage: (depth) => (depth - cameraY) * SCALE,
   };
-  building.style.opacity = (1 - dusk * 0.8).toFixed(2); // rounded, or it would never quite settle
+  // rounded, or it would never quite settle
+  building.style.setProperty("--light", (1 - dusk * 0.8).toFixed(2));
   moveDown(building, view.onPage(0));
   moveDown(marker, elevator.depth * SCALE);
   showFloors(view, elevator);
@@ -69,8 +70,7 @@ export function update({ cameraY, height, shaftX, elevator, dusk }) {
   const signY = signDepth * SCALE + 1;
   show(elevatorSign, dusk < 0.3 && !isNameAcross(shaftX, signY, view, elevator));
   elevatorSign.style.transform = `translate(${shaftX}px, ${signY}px)`;
-  const { number } = FLOORS[floorIndex(elevator.depth)];
-  if (elevatorSign.textContent !== number) elevatorSign.textContent = number;
+  setText(elevatorSign, FLOORS[floorIndex(elevator.depth)].number);
 }
 
 /** Moves an element by whole pixels of the screen, so its letters stay sharp. */

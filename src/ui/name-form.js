@@ -20,7 +20,6 @@ export function init({ onJoin, onDecline }) {
       input.focus();
       return;
     }
-    input.blur();
     hide();
     confirmation.textContent = `You're in, ${name}.`;
     confirmation.hidden = false;
@@ -39,6 +38,8 @@ export function show(name) {
   confirmation.hidden = true;
 }
 
+/** Takes the form away. If it has the focus, the page gets that, so that the arrow keys still scroll it. */
 export function hide() {
+  if (form.contains(document.activeElement)) $("results-page").focus();
   form.hidden = true;
 }

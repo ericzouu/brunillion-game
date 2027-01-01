@@ -98,7 +98,9 @@
   }
 }
 
-/* with a phone's keyboard up there's only room for the prompt itself */
+/* ---- little room, so there's only the prompt itself ---- */
+
+/* a phone's keyboard lies over the page */
 .typing .prompt-card-holder {
   top: 90px;
 }
@@ -115,4 +117,43 @@
 .typing #prompt-label,
 .typing .prompt-hint {
   display: none;
+}
+
+/* a phone held sideways, a page that's zoomed in, or a browser that makes the page shorter for its keyboard */
+@media (max-height: 479px) {
+  .prompt-card-holder {
+    top: 90px;
+  }
+
+  #prompt-card {
+    padding: 16px 20px;
+  }
+
+  #prompt-text {
+    margin: 0;
+    font-size: 28px;
+  }
+
+  #prompt-label,
+  .prompt-hint {
+    display: none;
+  }
+
+  /* with a keyboard over that too, the prompt takes the place of the readouts */
+  .typing .hud {
+    display: none;
+  }
+
+  .typing .prompt-card-holder {
+    top: 4px;
+    width: calc(100% - 24px);
+  }
+
+  .typing #prompt-card {
+    padding: 6px 14px;
+  }
+
+  .typing #prompt-text {
+    font-size: 20px;
+  }
 }

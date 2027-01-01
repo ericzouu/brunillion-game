@@ -67,3 +67,11 @@ test("every element a script looks up is on the page", () => {
     }
   }
 });
+
+test("the answer box is called by its prompt, so that screen readers say it", () => {
+  assert.match(page, /id="answer-input"\s+aria-labelledby="prompt-text"/);
+});
+
+test("the results page can have the focus, so that the keys scroll it", () => {
+  assert.match(page, /id="results-page"\s+tabindex="-1"/);
+});

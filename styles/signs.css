@@ -7,6 +7,7 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  -webkit-user-select: none; /* Safari only knows this name */
   user-select: none;
   white-space: pre;
   font-size: 23px;
@@ -20,10 +21,12 @@
 
 /* everything that moves with the building, from the roof down */
 .building {
+  --light: 1; /* signs.js turns it down behind a result */
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
+  opacity: var(--light);
 }
 
 .floor {
@@ -51,7 +54,7 @@
 
 .floor-name small {
   position: absolute;
-  top: 21.4px;
+  top: 21px;
   left: 0;
   font-size: 18px;
   color: #e8c99a;
@@ -79,7 +82,8 @@
   box-shadow: inset 0 3px var(--cream);
   text-align: center;
   line-height: 34px;
-  color: var(--ink);
+  /* --ink, which also fades by itself so that behind a result the number is gone from its button */
+  color: rgba(36, 21, 14, var(--light));
 }
 
 .floor-button.lit {
@@ -129,7 +133,7 @@
 
 .elevator-sign {
   position: absolute;
-  top: -12.4px;
+  top: -12px;
   left: -50px;
   width: 100px;
   text-align: center;
@@ -158,6 +162,8 @@
   filter: opacity(var(--strength));
 }
 
+/* The shadow shows through the line and keeps it more solid, even when its glow is gone. With plain `opacity` a line
+   he has passed would be paler. */
 .tier-line.passed::before {
   filter: opacity(var(--strength)) drop-shadow(0 0 calc(var(--glow) * 11px) var(--color));
 }
