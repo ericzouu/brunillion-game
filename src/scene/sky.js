@@ -1,7 +1,6 @@
 // The dusk sky and its clouds, both on the title screen and through the SciLi's windows.
 
 import { createCanvas, fillOval } from "../lib/canvas.js";
-import { clamp } from "../lib/numbers.js";
 
 // from the top of the sky down to the horizon
 const DUSK = [
@@ -20,26 +19,30 @@ const DUSK = [
 // a 4 by 4 pattern that blends two colors by mixing their pixels
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/** Fills the picture with sky from `top` to `horizon`, with a low sun melting into it at `sunX`. */
-export function paintSky(context, width, top, horizon, sunX) {
-  const image = context.createImageData(width, horizon - top);
-  const colors = DUSK.map((color) =>
-    [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16)),
-  );
+/** "#2f2b54" as the one number that stands for it in a picture's memory. */
+function toPixel(color) {
+  const channels = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
+  return new Uint32Array(Uint8Array.of(...channels, 255).buffer)[0];
+}
 
-  for (let y = 0; y < image.height; y++) {
+/** Fills the picture with sky, down to `horizon`, with a low sun melting into it at `sunX`. */
+export function paintSky(context, width, horizon, sunX) {
+  const image = context.createImageData(width, horizon);
+  const pixels = new Uint32Array(image.data.buffer);
+  const colors = DUSK.map(toPixel);
+
+  for (let y = 0; y < horizon; y++) {
+    const height = horizon - y;
+    const dusk = (1 - Math.min(1, height / 300)) * 8.2;
     for (let x = 0; x < width; x++) {
-      const height = image.height - y;
-      const fromSun = Math.hypot(x - sunX, (height - 16) * 1.25);
+      const fromSun = Math.sqrt((x - sunX) ** 2 + ((height - 16) * 1.25) ** 2);
       const warmth = Math.max(0, 1 - fromSun / 150) * 2.1;
-      const blend = (1 - Math.min(1, height / 300)) * 8.2 + warmth;
-      const shade = clamp(blend, 0, 8.99);
+      const shade = Math.min(8.99, dusk + warmth);
       const threshold = (DITHER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
-      const index = Math.floor(shade) + (shade % 1 > threshold ? 1 : 0);
-      image.data.set([...colors[Math.min(9, index)], 255], (y * width + x) * 4);
+      pixels[y * width + x] = colors[Math.floor(shade) + (shade % 1 > threshold ? 1 : 0)];
     }
   }
-  context.putImageData(image, 0, top);
+  context.putImageData(image, 0, 0);
 
   fillOval(context, sunX, horizon - 16, 21, 21, "#fdd08a");
   fillOval(context, sunX, horizon - 16, 18, 18, "#fee6ae");

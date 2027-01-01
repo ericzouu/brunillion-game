@@ -10,6 +10,9 @@ export class Camera {
   /** How far sideways the building is knocked this frame, while it shakes. */
   shakeX = 0;
 
+  /** Whether it's gliding or shaking. */
+  isMoving = false;
+
   #isPlaced = false;
   #shakeLeft = 0; // in 60ths of a second
 
@@ -23,6 +26,7 @@ export class Camera {
     const jumps = !this.#isPlaced || reducedMotion;
     this.y = jumps ? goal : this.y + (goal - this.y) * (1 - Math.exp(-dt * rate));
     this.#isPlaced = true;
+    this.isMoving = this.#shakeLeft > 0 || Math.abs(goal - this.y) > 0.5;
   }
 
   /** @param {number} duration in 60ths of a second */

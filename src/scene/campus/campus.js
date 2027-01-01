@@ -1,5 +1,6 @@
 // The title screen's scenery: the campus at dusk, and the ground under it.
 
+import { FLOOR_HEIGHT, GROUND_DEPTH } from "../../core/building.js";
 import { createCanvas } from "../../lib/canvas.js";
 import { clamp } from "../../lib/numbers.js";
 import { createBrush } from "../brush.js";
@@ -7,34 +8,39 @@ import { paintCloud, paintSky } from "../sky.js";
 import { paintCampusCenter, paintGates, paintSciLiOutside } from "./buildings.js";
 import { drawFallingLeaves } from "./leaves.js";
 
-/** How much of the picture is above the ground, and how much is below. */
-export const SKY_HEIGHT = 900;
+/** The most of the window that the sky fills on the title screen. */
+export const MOST_SKY = 0.7;
+
+/** How far down there are specks and stones. Under that the earth is plain. */
 const UNDERGROUND = 800;
 
-/** How much of the cutout is above the ground. Under that it has a strip of grass and soil. */
-export const CUTOUT_ABOVE = 130;
-const CUTOUT_BELOW = 20;
+/** How high the trees and buildings reach that can be seen from inside the SciLi. */
+const CUTOUT_HEIGHT = 80;
 
 const AUTUMN_RED = { base: "#cf5f2c", light: "#ea8542", dark: "#a0401f" };
 const AUTUMN_GOLD = { base: "#dd962c", light: "#f7bd45", dark: "#b06c1b" };
 const LAMP_IRON = "#2a1a1c";
 
 /**
- * @returns `picture`, the whole scene, and `cutout`, the buildings and trees without the sky. The cutout is
- *   for the view from inside the SciLi, so the SciLi isn't in it.
+ * Paints as much of it as a window this size ever shows.
+ * @returns `picture`, the whole scene, with its sky as high as `skyHeight`. And `cutout`, the buildings and trees
+ *   without the sky. That's for the view from inside the SciLi, so the SciLi isn't in it.
  */
-export function paintCampus(width) {
-  const picture = createCanvas(width, SKY_HEIGHT + UNDERGROUND);
+export function paintCampus(width, height) {
+  // the sky's pattern repeats every 4 rows, so this keeps it the same in any window
+  const skyHeight = Math.max(CUTOUT_HEIGHT, Math.ceil((height * MOST_SKY) / 4) * 4);
+  const groundHeight = FLOOR_HEIGHT + height; // you see the deepest from the basement
+  const picture = createCanvas(width, skyHeight + groundHeight);
   const context = picture.getContext("2d");
-  const brush = createBrush(context, SKY_HEIGHT, 1764);
+  const brush = createBrush(context, skyHeight, 1764);
   const center = Math.floor(width / 2);
   const sciLi = center + Math.round(clamp(width / 2 - 58, 88, 142));
 
   // the sun goes down behind the hill
-  paintSky(context, width, 0, SKY_HEIGHT, center + 60);
+  paintSky(context, width, skyHeight, center + 60);
   paintStarsAndClouds(brush, width);
-  const top = SKY_HEIGHT - CUTOUT_ABOVE;
-  const emptySky = context.getImageData(0, top, width, CUTOUT_ABOVE).data;
+  const cutoutTop = skyHeight - CUTOUT_HEIGHT;
+  const emptySky = context.getImageData(0, cutoutTop, width, CUTOUT_HEIGHT);
 
   paintDistance(brush, width);
   paintCampusCenter(brush, center - 256);
@@ -43,17 +49,27 @@ export function paintCampus(width) {
   paintTrees(brush, center, sciLi);
   paintPath(brush, center);
 
-  paintSoil(brush, width);
+  paintSoil(brush, width, groundHeight);
   paintTopsoil(brush, width);
   paintGrass(brush, width);
-  return { picture, cutout: cutOut(picture, emptySky, width) };
+  return { picture, skyHeight, cutout: cutOut(picture, cutoutTop, emptySky) };
 }
 
 /** Draws the part that's on screen, with leaves falling in front of it. */
-export function drawCampus(context, { picture }, camera, now) {
+export function drawCampus(context, { picture, skyHeight }, camera, now) {
   const cameraY = Math.round(camera.y);
-  context.drawImage(picture, camera.shakeX, -(cameraY + SKY_HEIGHT));
+  context.drawImage(picture, camera.shakeX, -(cameraY + skyHeight));
   drawFallingLeaves(context, context.canvas.width, -cameraY, now);
+}
+
+/** Draws what you see of it from inside the SciLi: the cutout, and the ground around the basement. */
+export function drawCampusFromInside(context, { picture, skyHeight, cutout }, camera) {
+  const { width } = picture;
+  const groundHeight = picture.height - skyHeight;
+  const ground = GROUND_DEPTH - Math.round(camera.y);
+  context.drawImage(cutout, 0, ground - CUTOUT_HEIGHT);
+  const from = [0, skyHeight, width, groundHeight];
+  context.drawImage(picture, ...from, camera.shakeX, ground, width, groundHeight);
 }
 
 function paintStarsAndClouds({ rect, random, pick, stamp }, width) {
@@ -159,10 +175,10 @@ function paintPath({ rect, oval, random }, center) {
 }
 
 /** Earth, with specks and stones. */
-function paintSoil({ rect, oval, random, pick }, width) {
+function paintSoil({ rect, oval, random, pick }, width, height) {
   const area = width * UNDERGROUND;
   const specks = ["#916241", "#916241", "#623d27", "#623d27", "#a87a52"];
-  rect(0, 0, width, UNDERGROUND, "#7b5033");
+  rect(0, 0, width, height, "#7b5033");
   for (let i = 0; i < area / 34; i++) {
     rect(random(width), random(UNDERGROUND), 1 + random(3), 1 + random(1.6), pick(specks));
   }
@@ -211,21 +227,22 @@ function paintGrass({ rect, random, pick }, width) {
   }
 }
 
-/** Lifts the buildings and trees off the sky, and leaves out the space where the SciLi stands. */
-function cutOut(picture, emptySky, width) {
-  const cutout = createCanvas(width, CUTOUT_ABOVE + CUTOUT_BELOW);
+/**
+ * Lifts the buildings and trees off the sky, and leaves out the space where the SciLi stands.
+ * @param {number} top how far down the picture they start
+ * @param {ImageData} emptySky how it looked there without them
+ */
+function cutOut(picture, top, emptySky) {
+  const { width, height } = emptySky;
+  const cutout = createCanvas(width, height);
   const context = cutout.getContext("2d");
-  context.drawImage(picture, 0, CUTOUT_ABOVE - SKY_HEIGHT);
-  const image = context.getImageData(0, 0, width, CUTOUT_ABOVE);
-  const { data } = image;
-
-  for (let y = 0; y < CUTOUT_ABOVE; y++) {
-    for (let x = 0; x < width; x++) {
-      const at = (y * width + x) * 4;
-      const isSky = [0, 1, 2].every((channel) => data[at + channel] === emptySky[at + channel]);
-      const isSciLi = y < 50 || Math.abs(x - width / 2 - 143) < 62;
-      if (isSky || isSciLi) data[at + 3] = 0;
-    }
+  context.drawImage(picture, 0, -top);
+  const image = context.getImageData(0, 0, width, height); // Chrome warns if the picture itself is read twice
+  const pixels = new Uint32Array(image.data.buffer); // one number for each pixel
+  const sky = new Uint32Array(emptySky.data.buffer);
+  for (let i = 0; i < pixels.length; i++) {
+    const isSciLi = Math.abs((i % width) - width / 2 - 143) < 62;
+    if (isSciLi || pixels[i] === sky[i]) pixels[i] = 0;
   }
   context.putImageData(image, 0, 0);
   return cutout;

@@ -23,6 +23,10 @@ const random = Math.random;
 export class Effects {
   #particles = [];
 
+  get areGone() {
+    return this.#particles.length === 0;
+  }
+
   clear() {
     this.#particles = [];
   }

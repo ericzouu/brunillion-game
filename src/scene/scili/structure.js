@@ -58,7 +58,7 @@ export function paintHatch({ rect }, { center }) {
   for (const rung of [-13, -8, -3, 2]) rect(center - 14, rung, 9, 1, STEEL);
 }
 
-/** Two concrete pylons on each side, taller than the roof. */
+/** Two concrete pylons on each side, taller than the roof. tower.js cuts off what sticks out further than they do. */
 export function paintPylons({ rect }, { left, right }) {
   const pylons = [
     { x: left - 16, width: 16, above: 70 },

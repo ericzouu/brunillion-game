@@ -3,9 +3,10 @@
 
 import { TIERS } from "../config.js";
 import { reducedMotion } from "../environment.js";
+import { isWide, SCALE } from "../lib/layout.js";
 import { clamp } from "../lib/numbers.js";
 import { Bruno } from "./bruno.js";
-import { drawCampus, paintCampus } from "./campus/campus.js";
+import { drawCampus, drawCampusFromInside, MOST_SKY, paintCampus } from "./campus/campus.js";
 import { Camera } from "./camera.js";
 import { Crumbs } from "./effects/crumbs.js";
 import { Effects } from "./effects/effects.js";
@@ -14,16 +15,23 @@ import { paintElevatorCar } from "./elevator-car.js";
 import { Elevator } from "./elevator.js";
 import { Lamplight } from "./lamplight.js";
 import { drawTower, paintTower } from "./scili/tower.js";
-import { drawSigns } from "./signs.js";
 import { Skyline } from "./skyline/skyline.js";
-import { isWide, SCALE, Stage } from "./stage.js";
 
 /** How far down the screen the elevator's floor settles, and where it's aimed during a ride. */
 const eyeLevel = () => (isWide() ? 0.78 : 0.74);
 const RIDING_LEVEL = 0.68;
 
+/** How far down a window of this height the sky meets the land. */
+const horizonIn = (height) => Math.max(1, Math.trunc(height * eyeLevel() - 70));
+
 export class Scene {
-  #stage;
+  /**
+   * While Bruno only floats and nothing flies around, hardly anything in the scene moves faster than 30 of its pixels
+   * a second. So it doesn't have to be drawn more often than that.
+   */
+  isCalm = false;
+
+  #art; // the drawing context of the canvas
   #camera = new Camera();
   #elevator = new Elevator();
   #bruno;
@@ -31,11 +39,12 @@ export class Scene {
   #effects = new Effects();
   #mood = new Mood();
 
-  // painted again whenever the window changes size
+  // The scenery, and the window it was painted for. Only the campus is there before a run starts.
   #campus;
   #skyline;
   #tower;
   #lamplight;
+  #painted = { width: 0, height: 0, wide: false };
 
   #onPass = () => {};
 
@@ -44,7 +53,7 @@ export class Scene {
    * @param {HTMLCanvasElement} brunoCanvas Bruno's own layer
    */
   constructor(canvas, brunoCanvas) {
-    this.#stage = new Stage(canvas);
+    this.#art = canvas.getContext("2d", { alpha: false }); // it covers everything behind it
     this.#bruno = new Bruno(brunoCanvas);
   }
 
@@ -61,24 +70,58 @@ export class Scene {
   /** The elevator's middle and its floor, in the page's pixels. */
   get elevatorOnScreen() {
     return {
-      x: (this.#stage.width / 2) * SCALE,
+      x: (this.#width / 2) * SCALE,
       y: (this.#elevator.depth - this.#camera.y) * SCALE,
     };
   }
 
-  get #shaftX() {
-    return Math.trunc(this.#stage.width / 2);
+  /** What the signs on the page need to line up with the building. */
+  get signs() {
+    return {
+      cameraY: this.#camera.y,
+      height: this.#height * SCALE,
+      shaftX: this.#shaftX * SCALE,
+      elevator: this.#elevator,
+      dusk: this.#mood.dusk,
+    };
   }
 
-  /** Fits the window, and paints the scenery at its new size. */
+  get #width() {
+    return this.#art.canvas.width;
+  }
+
+  get #height() {
+    return this.#art.canvas.height;
+  }
+
+  get #shaftX() {
+    return Math.trunc(this.#width / 2);
+  }
+
+  /** Fits the window. The scenery is painted again if the width has changed, or if it isn't high enough anymore. */
   resize() {
-    this.#stage.resize();
-    const { width, height } = this.#stage;
-    const horizon = Math.trunc(height * eyeLevel() - 70);
-    this.#campus = paintCampus(width);
-    this.#skyline = new Skyline(width, height, horizon, this.#campus.cutout);
-    this.#tower = paintTower(width, this.#campus.picture);
-    this.#lamplight = new Lamplight(width, height);
+    const { canvas } = this.#art;
+    // at least 1, because a page in a frame or in another app can start before it has a size
+    canvas.width = Math.max(1, canvas.clientWidth / SCALE);
+    canvas.height = Math.max(1, canvas.clientHeight / SCALE);
+    this.isCalm = false; // that wiped the canvas, so it can't wait
+    this.#art.imageSmoothingEnabled = false; // smoothing takes long, and pixels should stay square anyway
+
+    const { width, height } = canvas;
+    const wide = isWide(); // the horizon depends on it
+    const painted = this.#painted;
+    if (width === painted.width && wide === painted.wide && height <= painted.height) return;
+    this.#painted = { width, height, wide };
+    this.#campus = paintCampus(width, height);
+    if (this.#tower) this.#paintBuilding();
+    else this.#camera.cut(); // the lawn goes with the menu, and there's no scenery painted for the way there
+  }
+
+  #paintBuilding() {
+    const { width, height } = this.#painted;
+    this.#skyline = new Skyline(width, height, horizonIn(height));
+    this.#tower = paintTower(width);
+    this.#lamplight ??= new Lamplight(); // it's the same in any window
   }
 
   // ---- what can happen ----
@@ -99,6 +142,7 @@ export class Scene {
 
   /** Cuts to a depth inside the SciLi, with nothing going on. */
   cutTo(depth) {
+    if (!this.#tower) this.#paintBuilding(); // no sooner, so that the title screen opens faster
     this.#elevator.place(depth);
     this.#camera.cut();
     this.#crumbs.clear();
@@ -107,6 +151,7 @@ export class Scene {
     this.#bruno.stopWaving();
     this.#bruno.isShowingOff = false;
     this.#bruno.isDressed = false;
+    this.isCalm = false; // so that the new place shows at once
   }
 
   /**
@@ -135,15 +180,15 @@ export class Scene {
 
   /** Sets off the effects for an answer from this tier. */
   celebrate(tier) {
-    const { width, height } = this.#stage;
-    const view = { top: this.#camera.y, width, height };
-    this.#effects.celebrate(tier, width / 2, this.#elevator.depth - 50, view);
+    const view = { top: this.#camera.y, width: this.#width, height: this.#height };
+    this.#effects.celebrate(tier, this.#width / 2, this.#elevator.depth - 50, view);
     if (tier === TIERS.length - 1) this.#mood.flash();
   }
 
   /** Moves Bruno with the results page as it scrolls, as if he were printed on it. */
   scrollBruno(distance) {
     this.#bruno.y -= distance / SCALE;
+    this.isCalm = false; // so that he keeps up with it
   }
 
   // ---- every frame ----
@@ -163,13 +208,16 @@ export class Scene {
    */
   draw(now, dt, view) {
     this.#update(now, dt, view);
-    this.#stage.clear();
     if (view.spot === "title") this.#paintOutside(now);
     else this.#paintInside(now);
     this.#paintEffects(now);
-    this.#bruno.draw(now, dt, this.#camera, !this.#elevator.hasBruno);
-    this.#stage.present();
-    if (view.spot !== "title") this.#drawSigns();
+    this.#bruno.draw(now, this.#camera, !this.#elevator.hasBruno);
+    this.isCalm =
+      !this.#elevator.isMoving &&
+      !this.#camera.isMoving &&
+      !this.#bruno.isBusy(now) &&
+      this.#crumbs.areGone &&
+      this.#effects.areGone;
   }
 
   #update(now, dt, view) {
@@ -179,7 +227,7 @@ export class Scene {
     this.#crumbs.update(dt);
 
     const elevator = this.#elevator;
-    const middle = this.#stage.width / 2;
+    const middle = this.#width / 2;
     this.#mood.update(dt, elevator.ride?.reached ?? -1, view.spot === "beside result");
     elevator.passLines((tier) => {
       this.#onPass(tier);
@@ -192,10 +240,11 @@ export class Scene {
   }
 
   #aimCamera(dt, { spot, menuTop }) {
-    const { height } = this.#stage;
+    const height = this.#height;
     if (spot === "title") {
-      const lawn = clamp((menuTop - 38) / innerHeight, 0.42, 0.7); // the grass sits just above the menu
-      this.#camera.follow(-height * lawn, 5.5, dt);
+      // the grass sits just above the menu
+      const skyHeight = clamp((menuTop - 38) / SCALE, height * 0.42, height * MOST_SKY);
+      this.#camera.follow(-skyHeight, 5.5, dt);
     } else if (this.#elevator.isMoving) {
       this.#camera.follow(this.#elevator.depth - height * RIDING_LEVEL, 3.6, dt);
     } else {
@@ -214,7 +263,7 @@ export class Scene {
       isRiding: elevator.isMoving,
       isInside,
     };
-    bruno.update(now, dt, spot, this.#stage.width);
+    bruno.update(now, dt, spot, this.#width);
 
     const shedsCrumb = bruno.isWaving(now) && Math.random() < dt * 15;
     if (shedsCrumb) this.#crumbs.drop(bruno.donutX, bruno.y - 34);
@@ -223,10 +272,9 @@ export class Scene {
 
   /** Where Bruno waits. Everywhere but on the lawn, he keeps his place on the screen while the scene moves. */
   #spotOnScreen({ spot, scrolled }) {
-    const { width, height } = this.#stage;
     const wide = isWide();
-    const middle = width / 2;
-    const down = (share) => this.#camera.y + height * share;
+    const middle = this.#width / 2;
+    const down = (share) => this.#camera.y + this.#height * share;
     switch (spot) {
       case "title":
         return { x: middle, y: 0, eagerness: 9 };
@@ -260,18 +308,18 @@ export class Scene {
   // ---- painting ----
 
   #paintOutside(now) {
-    const { art } = this.#stage;
-    drawCampus(art, this.#campus, this.#camera, reducedMotion ? 0 : now);
-    this.#crumbs.draw(art, Math.round(this.#camera.y));
+    drawCampus(this.#art, this.#campus, this.#camera, reducedMotion ? 0 : now);
+    this.#crumbs.draw(this.#art, Math.round(this.#camera.y));
   }
 
   #paintInside(now) {
-    const { art } = this.#stage;
+    const art = this.#art;
     const elevator = this.#elevator;
     const cameraY = Math.round(this.#camera.y);
     const sceneryTime = reducedMotion ? 0 : now;
 
-    this.#skyline.draw(art, cameraY, sceneryTime);
+    this.#skyline.draw(art, horizonIn(this.#height), cameraY, sceneryTime);
+    drawCampusFromInside(art, this.#campus, this.#camera);
     drawTower(art, this.#tower, this.#camera, sceneryTime);
     const car = {
       x: this.#shaftX + this.#camera.shakeX,
@@ -288,22 +336,11 @@ export class Scene {
   }
 
   #paintEffects(now) {
-    const { art, width } = this.#stage;
+    const art = this.#art;
     const { depth, speed } = this.#elevator;
     const cameraY = Math.round(this.#camera.y);
-    this.#mood.drawBehind(art, width / 2, depth - cameraY, speed, now);
+    this.#mood.drawBehind(art, this.#width / 2, depth - cameraY, speed, now);
     this.#effects.draw(art, cameraY, now);
     this.#mood.drawInFront(art);
-  }
-
-  #drawSigns() {
-    const view = {
-      x: this.#shaftX * SCALE,
-      cameraY: this.#camera.y,
-      elevator: this.#elevator,
-      dusk: this.#mood.dusk,
-      pixelRatio: this.#stage.pixelRatio,
-    };
-    this.#stage.drawOver((context) => drawSigns(context, view));
   }
 }

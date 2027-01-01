@@ -8,6 +8,10 @@ const GRAVITY = 0.22;
 export class Crumbs {
   #crumbs = []; // speeds and lives count in 60ths of a second
 
+  get areGone() {
+    return this.#crumbs.length === 0;
+  }
+
   clear() {
     this.#crumbs = [];
   }

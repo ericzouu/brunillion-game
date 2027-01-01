@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="styles/shared.css" />
     <link rel="stylesheet" href="styles/title-screen.css" />
     <link rel="stylesheet" href="styles/leaderboard.css" />
+    <link rel="stylesheet" href="styles/signs.css" />
     <link rel="stylesheet" href="styles/hud.css" />
     <link rel="stylesheet" href="styles/prompt-card.css" />
     <link rel="stylesheet" href="styles/answer-bar.css" />
@@ -61,7 +62,8 @@
   </head>
 
   <body>
-    <canvas id="scene" aria-hidden="true"></canvas>
+    <!-- Nothing shows here until the scene fits it to the window. -->
+    <canvas id="scene" width="0" height="0" aria-hidden="true"></canvas>
 
     <div class="side-buttons">
       <button class="framed icon-button" id="sound-button" aria-label="Sound">
@@ -132,6 +134,8 @@
     </section>
 
     <section class="screen" id="game" hidden>
+      <div id="signs" aria-hidden="true"></div>
+
       <div class="hud">
         <div class="framed screws plate">
           <span class="label">Floor</span>

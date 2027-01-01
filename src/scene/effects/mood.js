@@ -3,10 +3,15 @@
 
 import { TIERS } from "../../config.js";
 import { reducedMotion } from "../../environment.js";
-import { fillOval } from "../../lib/canvas.js";
+import { createCanvas } from "../../lib/canvas.js";
+import { addGlow, paintGlow } from "../glow.js";
 
 /** How dark it gets around a ride once it has passed each tier's line. */
 const DARKNESS = [0, 0.12, 0.4, 0.68, 0.5];
+
+/** A gradient takes long to paint, so this one is painted small and then enlarged. It's too soft for that to show. */
+const SMALLER = 4;
+const small = createCanvas(1, 1).getContext("2d");
 
 export class Mood {
   /** How far the lights are down behind a result, from 0 to 1. */
@@ -14,6 +19,7 @@ export class Mood {
 
   #darkness = 0;
   #reached = -1; // the rarest tier the ride has passed
+  #glow = null; // in that tier's color
   #flash = 0; // how bright it is this frame, from 0 to 1
   #flashLeft = 0;
 
@@ -27,6 +33,7 @@ export class Mood {
    * @param {boolean} isShowingResult
    */
   update(dt, reached, isShowingResult) {
+    if (reached > 0 && reached !== this.#reached) this.#glow = paintTierGlow(reached);
     this.#reached = reached;
     const darkness = DARKNESS[Math.max(0, reached)];
     this.#darkness += (darkness - this.#darkness) * Math.min(1, dt * 3);
@@ -45,7 +52,10 @@ export class Mood {
   drawBehind(context, x, y, speed, now) {
     if (speed > 70 && !reducedMotion) drawStreaks(context, speed, now);
     if (this.#darkness > 0.01) drawDarkness(context, x, y - 40, this.#darkness);
-    if (this.#reached > 0) drawGlow(context, x, y - 56, this.#reached, now);
+    if (this.#reached > 0) {
+      const strength = 0.116 + this.#reached * 0.038 + Math.sin(now / 200) * 0.031; // it pulses
+      addGlow(context, this.#glow, x, y - 56, strength);
+    }
     if (this.dusk > 0.01) cover(context, `rgba(5,19,18,${this.dusk * 0.9})`);
   }
 
@@ -76,19 +86,24 @@ function drawStreaks(context, speed, now) {
 
 function drawDarkness(context, x, y, darkness) {
   const { width, height } = context.canvas;
-  const edge = Math.min(1, darkness * 1.35);
-  const gradient = context.createRadialGradient(x, y, 50, x, y, Math.max(width, height) * 0.6);
+  small.canvas.width = Math.ceil(width / SMALLER); // setting its size wipes it too
+  small.canvas.height = Math.ceil(height / SMALLER);
+  small.scale(1 / SMALLER, 1 / SMALLER);
+  const gradient = small.createRadialGradient(x, y, 50, x, y, Math.max(width, height) * 0.6);
   gradient.addColorStop(0, "rgba(14,6,14,0)");
-  gradient.addColorStop(1, `rgba(14,6,14,${edge})`);
-  cover(context, gradient);
+  gradient.addColorStop(1, `rgba(14,6,14,${Math.min(1, darkness * 1.35)})`);
+  small.fillStyle = gradient;
+  small.fillRect(0, 0, width + SMALLER, height + SMALLER);
+
+  const { canvas } = small;
+  context.drawImage(canvas, 0, 0, canvas.width * SMALLER, canvas.height * SMALLER);
 }
 
-function drawGlow(context, x, y, tier, now) {
-  const alpha = Math.round(7.4 + tier * 2.4 + Math.sin(now / 200) * 2);
-  const color = TIERS[tier].color + alpha.toString(16).padStart(2, "0");
-  context.globalCompositeOperation = "lighter";
-  for (const radius of [40, 64, 92, 124]) {
-    fillOval(context, x, y, radius + (tier + 1) * 8, Math.trunc(radius * 0.7), color);
-  }
-  context.globalCompositeOperation = "source-over";
+/** The light around the elevator. It's wider for a rarer tier. */
+function paintTierGlow(tier) {
+  const ovals = [40, 64, 92, 124].map((radius) => [
+    radius + (tier + 1) * 8,
+    Math.trunc(radius * 0.7),
+  ]);
+  return paintGlow(ovals, `${TIERS[tier].color}40`); // a quarter each, so all four add up to the full color
 }

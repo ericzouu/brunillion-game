@@ -3,8 +3,8 @@
 
 import { BEAR_SIZE, bearPicture } from "../art/bear.js";
 import { reducedMotion } from "../environment.js";
+import { SCALE } from "../lib/layout.js";
 import { clamp } from "../lib/numbers.js";
-import { SCALE } from "./stage.js";
 
 /** He looks like he's on his way somewhere above this speed, in art pixels a second. */
 const MOVING = 14;
@@ -69,6 +69,15 @@ export class Bruno {
     return !reducedMotion && now < this.#wavesUntil;
   }
 
+  /** On his way somewhere, waving or showing off, and not only floating. */
+  isBusy(now) {
+    return this.#isMoving || this.isWaving(now) || this.isShowingOff;
+  }
+
+  get #isMoving() {
+    return Math.hypot(this.#velocityX, this.#velocityY) > MOVING;
+  }
+
   distanceTo(x, y) {
     return Math.hypot(x - this.x, y - this.y);
   }
@@ -94,6 +103,7 @@ export class Bruno {
 
     const size = this.#sizeFor(spot);
     this.#size += (size - this.#size) * Math.min(1, dt * 8);
+    this.#lean += (this.#leanFor() - this.#lean) * (reducedMotion ? 1 : Math.min(1, dt * 7));
   }
 
   #move(dt, { x, y, eagerness }) {
@@ -125,23 +135,28 @@ export class Bruno {
     return this.isShowingOff ? 1.7 : 1;
   }
 
+  /** He leans the way he's heading. */
+  #leanFor() {
+    if (!this.#isMoving) return 0;
+    const heading = Math.atan2(this.#velocityY, Math.abs(this.#velocityX) + 1) * 57; // in degrees
+    return clamp(heading, -30, 50);
+  }
+
   /** Shows him on his layer. */
-  draw(now, dt, camera, isVisible) {
-    this.#show(this.#pose(now, dt));
+  draw(now, camera, isVisible) {
     const { style } = this.#layer.canvas;
+    style.visibility = isVisible ? "visible" : "hidden";
+    if (!isVisible) return;
+
+    this.#show(this.#pose(now));
     const tremble = now < this.#strainsUntil ? Math.sin(now / 18) * 2 : 0;
     const left = (this.x - BEAR_SIZE / 2 + camera.shakeX + tremble) * SCALE;
     const top = (this.bobbingY - BEAR_SIZE / 2 - 11 - camera.y) * SCALE;
-    style.visibility = isVisible ? "visible" : "hidden";
     style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) scale(${this.#size.toFixed(3)})`;
   }
 
-  #pose(now, dt) {
-    const isMoving = Math.hypot(this.#velocityX, this.#velocityY) > MOVING;
-    const heading = Math.atan2(this.#velocityY, Math.abs(this.#velocityX) + 1) * 57; // in degrees
-    const lean = isMoving ? clamp(heading, -30, 50) : 0;
-    this.#lean += (lean - this.#lean) * (reducedMotion ? 1 : Math.min(1, dt * 7));
-
+  #pose(now) {
+    const isMoving = this.#isMoving;
     const stride = STEPS[Math.trunc(now / 90) % STEPS.length];
     const chest = Math.sin(now / 560) > 0 ? 1 : 0;
     const swing = Math.trunc(now / 110) % 2 ? 1 : -1;

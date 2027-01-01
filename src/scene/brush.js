@@ -32,7 +32,8 @@ export function createBrush(context, groundY, seed) {
 
     /** Copies a finished picture, by its top left corner. */
     stamp(picture, x, y) {
-      context.drawImage(picture, Math.trunc(x), Math.trunc(y + groundY));
+      // y is rounded down, or a cloud that sticks out at the top would end up a pixel lower than in a taller window
+      context.drawImage(picture, Math.trunc(x), Math.floor(y + groundY));
     },
 
     /** Leaves a rectangle clear, so whatever is behind the picture shows through. */

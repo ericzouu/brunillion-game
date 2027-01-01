@@ -75,13 +75,18 @@ button:disabled {
 
 /* ---- layers, from the back to the front ---- */
 
-/* the sky, the campus and the SciLi */
+/* The sky, the campus and the SciLi. They're painted at half this size (SCALE in lib/layout.js), and shown larger with
+   their pixels kept square. The size is rounded up so that each pixel gets 2px. Older browsers can't round, and stretch
+   the picture a little. */
 #scene {
   position: fixed;
   inset: 0;
   display: block;
   width: 100%;
+  width: round(up, 100%, 2px);
   height: 100%;
+  height: round(up, 100%, 2px);
+  image-rendering: pixelated;
 }
 
 /* The title screen and the game. Clicks go through to the scene except on what's inside. */
@@ -128,14 +133,15 @@ button:disabled {
   opacity: 1;
 }
 
-/* the lines of an old monitor */
+/* The lines of an old monitor, and dark corners. The lines are one strip that repeats. A repeating gradient would make
+   rides slow in Firefox on computers without a graphics chip. */
 .scan-lines {
   position: fixed;
   inset: 0;
   z-index: 9;
   pointer-events: none;
   background:
-    repeating-linear-gradient(rgba(36, 16, 8, 0.2) 0 1px, transparent 1px 4px),
+    linear-gradient(rgba(36, 16, 8, 0.2) 1px, transparent 0) 0 0 / 100% 4px,
     radial-gradient(ellipse at center, transparent 62%, rgba(24, 10, 6, 0.38));
 }
 

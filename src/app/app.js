@@ -27,6 +27,7 @@ import * as keyboardFit from "../ui/keyboard-fit.js";
 import * as resultCard from "../ui/result-card.js";
 import * as resultsPage from "../ui/results-page.js";
 import * as screens from "../ui/screens.js";
+import * as signs from "../ui/signs.js";
 import * as soundButton from "../ui/sound-button.js";
 import * as testTools from "../ui/test-tools.js";
 import * as titleScreen from "../ui/title-screen.js";
@@ -66,7 +67,7 @@ export function startApp() {
 
   scene.resize();
   addEventListener("resize", () => scene.resize());
-  startLoop(drawFrame);
+  startLoop(drawFrame, () => scene.isCalm);
 }
 
 function connectPage() {
@@ -249,7 +250,9 @@ function drawFrame(now, elapsed) {
   game.tick(elapsed, answerBar.typedText()); // the clock keeps real time, even if the tab was hidden
 
   scene.draw(now, dt, sceneView());
+  if (game.phase === "start") return; // the rest is only there during a run
   answerTag.update(now, dt, scene.elevatorOnScreen, scene.speed);
+  signs.update(scene.signs);
   hud.showFloor(floorNumber(scene.depth));
   hud.update(now);
 }

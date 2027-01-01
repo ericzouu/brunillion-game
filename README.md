@@ -45,7 +45,7 @@ The game is plain HTML, CSS and JavaScript modules, with no framework and no bui
 | `src/art`      | Pixel art that both the scene and the page use                              |
 | `src/lib`      | Small helpers                                                               |
 | `styles`       | One stylesheet for each part of the page, plus the shared ones              |
-| `tests`        | Tests for the rules, and for how the files depend on each other             |
+| `tests`        | Tests for the rules, the frame loop, and how the files depend on each other |
 
 Imports only go one way:
 

@@ -7,7 +7,7 @@ import { createLayer } from "./layer.js";
  * Leaves go from dark to light. Walls and roofs are [color, a second color for the shade or the ridges].
  */
 export const FAR_STREETS = {
-  height: 270,
+  rows: 9,
   size: 19,
   litShare: 0.5, // of the windows
   leaves: [
@@ -29,7 +29,7 @@ export const FAR_STREETS = {
 };
 
 export const NEAR_STREETS = {
-  height: 640,
+  rows: 11,
   size: 36,
   litShare: 0.55,
   leaves: [
@@ -51,8 +51,9 @@ export const NEAR_STREETS = {
   ],
 };
 
-export function paintStreets(width, streets, random, pick) {
-  const { height, size, leaves } = streets;
+/** @param {number} height how much of them shows, from the top */
+export function paintStreets(width, height, streets, random, pick) {
+  const { rows, size, leaves } = streets;
   const layer = createLayer(width, height);
   const { rect, oval } = layer;
 
@@ -61,7 +62,7 @@ export function paintStreets(width, streets, random, pick) {
     rect(x, size * 1.5 + Math.sin(x / (size * 2.1)) * size * 0.16, 1, height, leaves[0][0]);
   }
 
-  for (let row = 0; size * 1.5 * (row + 1) < height; row++) {
+  for (let row = 0; row < rows; row++) {
     const y = size * 1.6 + row * size * 1.45;
     for (let x = -random(size * 2); x < width; x += size * (1.9 + random(1.7))) {
       if (random() > 0.34) paintHouse(layer, x, y, streets, random, pick);
