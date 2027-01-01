@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { ANSWER_SECONDS, READING_SECONDS } from "../src/config.js";
 import { Game } from "../src/core/game.js";
-import { makeSet } from "./examples.js";
+import { COLORS, makeSet, SHAPES } from "./examples.js";
 
 /** A game that has just started, and a list of everything it says. */
 function startGame(set = makeSet()) {
@@ -116,6 +116,36 @@ test("a saved run carries on where it was left", () => {
   assert.equal(later.points, 20);
   assert.equal(later.log.length, 2);
   assert.equal(later.promptLabel, "Bonus prompt");
+});
+
+test("a finished run can be shown again, even if its bonus prompt has been taken out", () => {
+  const { game } = startGame();
+  play(game, "Red");
+  play(game, "Circle");
+  game.tick(READING_SECONDS, "");
+  game.tick(ANSWER_SECONDS, "");
+  const { points, log } = game;
+
+  const later = startGame(makeSet([COLORS, SHAPES])).game;
+  later.showFinished({ points, log });
+  assert.equal(later.phase, "over");
+  assert.deepEqual(
+    later.log.map(({ said }) => said),
+    ["Red", "Circle"],
+  );
+});
+
+test("a run that's left as soon as a prompt is scored doesn't go on", () => {
+  const phases = [];
+  const game = new Game({
+    onPhase: (phase) => phases.push(phase),
+    onClock: () => {},
+    onScore: () => game.leave(),
+  });
+  game.set = makeSet();
+  game.start();
+  answer(game, "Red");
+  assert.deepEqual(phases, ["ready", "ask", "leaving"]);
 });
 
 test("a prompt can have its own message for an answer", () => {

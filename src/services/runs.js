@@ -8,7 +8,7 @@ import { forget, readJson, writeJson } from "../lib/storage.js";
 import * as outbox from "./outbox.js";
 import * as stats from "./stats.js";
 
-const HELD_KEY = "brunillion-held"; // { counted, run }
+const HELD_KEY = isTesting ? "brunillion-held-test" : "brunillion-held"; // { counted, run }
 
 /** Test runs go through the same steps, but they aren't sent. */
 const isCounted = !isTesting && !isLocal;

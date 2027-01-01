@@ -22,18 +22,20 @@ test("a finished run is the only thing to go back to", () => {
   assert.equal(progress.finishedRun(1), null);
 });
 
-test("only the first run of a day is saved, and an old one never takes the place of today's", () => {
+test("a tab has fallen behind once another one scores more prompts, or begins today's", () => {
   progress.forgetToday();
-  assert.equal(progress.canSave(1, 1), true);
-  assert.equal(progress.canSave(0, 1), true);
+  assert.equal(progress.isBehind(1, 0, 1), false);
+  assert.equal(progress.isBehind(0, 3, 1), false); // yesterday's run can go on after midnight
 
   progress.savePlace({ day: 1, round: 1, points: 10, log });
-  assert.equal(progress.canSave(1, 1), true);
-  assert.equal(progress.canSave(0, 1), false);
+  assert.equal(progress.isBehind(1, 1, 1), false); // this one scored it
+  assert.equal(progress.isBehind(1, 0, 1), true);
+  assert.equal(progress.isBehind(0, 3, 1), true);
 
   progress.saveFinished({ day: 1, points: 10, log, name: "" });
-  assert.equal(progress.canSave(1, 1), false);
-  assert.equal(progress.canSave(0, 1), false);
+  assert.equal(progress.isBehind(1, 1, 1), false);
+  assert.equal(progress.isBehind(1, 0, 1), true);
+  assert.equal(progress.isBehind(0, 3, 1), true);
 });
 
 test("giving yesterday's run a name leaves today's place alone", () => {

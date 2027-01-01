@@ -33,14 +33,15 @@
 
     <!--
       These start loading right away, so they're here by the time the page needs them.
-      "no-cache" has the browser ask if what it saved is still right. Without it, going back to a tab
-      the next day could show the old prompts.
+      "no-store" keeps the browser from using prompts it saved. Without it, opening a tab from
+      yesterday again could bring the old ones. The numbers go without it, because it may also keep
+      Vercel from sending its copy right away, and getting new numbers takes seconds.
     -->
     <link rel="preload" href="/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       window.earlyReplies = {
-        "/api/today": fetch("/api/today", { cache: "no-cache" }),
-        "/api/stats": fetch("/api/stats", { cache: "no-cache" }),
+        "/api/today": fetch("/api/today", { cache: "no-store" }),
+        "/api/stats": fetch("/api/stats"),
       };
     </script>
 

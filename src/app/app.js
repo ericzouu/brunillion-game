@@ -79,6 +79,7 @@ export function startApp() {
 
   update();
   setInterval(update, 1000);
+  document.addEventListener("visibilitychange", update); // so it's right as soon as the player is back in this tab
 
   scene.resize();
   addEventListener("resize", () => scene.resize());
@@ -139,7 +140,7 @@ function connectPage() {
 function play() {
   sounds.click();
   wantsToPlay = true;
-  if (!game.set) prompts.tryAgain();
+  prompts.tryAgain();
   update();
 }
 
@@ -156,12 +157,14 @@ async function openToday() {
   await waitForFrame();
   useCurrentSet(); // it may have turned midnight
   const { day } = game.set;
-  const finished = progress.finishedRun(day);
   const place = progress.savedPlace(day);
+  // if only the bonus prompt was left and it's gone by now, this run is over
+  if (place?.round >= game.prompts.length) progress.saveFinished({ ...place, name: "" });
+  const finished = progress.finishedRun(day);
   if (finished) {
     enterGame(finished.points);
     game.showFinished(finished);
-  } else if (place?.round < game.prompts.length) {
+  } else if (place) {
     enterGame(place.points);
     game.resume(place);
   } else {
@@ -208,7 +211,8 @@ function useCurrentSet() {
 function saveProgress() {
   const { log, points, round, set } = game;
   const { day, date, perDay } = set;
-  if (!progress.canSave(day, prompts.currentDay())) return; // another tab is further than this one
+  // another tab may have been first, since update() only looks once a second
+  if (progress.isBehind(day, round, prompts.today())) return startOver();
 
   const played = round + 1;
   if (played < set.prompts.length) progress.savePlace({ day, round: played, points, log });
@@ -253,11 +257,25 @@ function useNewStats() {
 
 // ---- as time passes ----
 
-/** Keeps up with the time and the prompts. */
+/** Keeps up with the time, the prompts and the player's other tabs. */
 function update() {
+  // a hidden tab can wait until the player looks at it
+  if (!document.hidden && hasGoneOnElsewhere()) return startOver();
   prompts.checkForNewSet();
   if (game.phase === "over") results.update();
   if (!isStarted) updateTitle();
+}
+
+/** Whether the run that's being played here has gone on in another tab. */
+function hasGoneOnElsewhere() {
+  const isPlaying = ["ready", "ask", "ride", "land"].includes(game.phase);
+  return isPlaying && progress.isBehind(game.set.day, game.log.length, prompts.today());
+}
+
+/** Goes back to the title screen, where the player can carry on from where they are now. */
+function startOver() {
+  game.leave(); // nothing more happens here until the page is back
+  location.reload();
 }
 
 /** Keeps the title screen up to date. The run starts here, once the button has been pressed and there are prompts. */
@@ -266,13 +284,13 @@ function updateTitle() {
   if (prompts.hasFailed()) wantsToPlay = false;
   titleScreen.setPlay(playLabel(), { isEnabled: !wantsToPlay });
   // while the prompts were loading, the player may have gone to another tab or opened a box
-  if (wantsToPlay && game.set && titleScreen.isInView()) start();
+  if (wantsToPlay && prompts.hasToday() && titleScreen.isInView()) start();
 }
 
 function playLabel() {
   if (prompts.hasFailed()) return "Couldn't load. Try again";
-  if (wantsToPlay && !game.set) return "Loading...";
-  const day = prompts.currentDay();
+  if (wantsToPlay && !prompts.hasToday()) return "Loading...";
+  const day = prompts.today();
   if (progress.finishedRun(day)) return "See today's result";
   const place = progress.savedPlace(day);
   return place ? `Back to prompt ${place.round + 1}` : "Start the run";

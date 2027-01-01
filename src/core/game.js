@@ -8,8 +8,8 @@
 //   land    the result is showing, until the player moves on
 //   over    every prompt is done
 //
-// Before any of that the phase is "start", the title screen. While a finished run fades out to make way
-// for a new one, it's "leaving".
+// Before any of that the phase is "start", the title screen. It's "leaving" while a finished run fades out to make
+// way for a new one, and when the page is about to load again.
 
 import { ANSWER_SECONDS, READING_SECONDS, TIERS } from "../config.js";
 import { findAnswer, isExact } from "./answers.js";
@@ -76,9 +76,10 @@ export class Game {
     this.#read();
   }
 
-  /** Goes straight to the end of a run that was finished earlier. */
+  /** Goes straight to the end of a run that was finished earlier. A bonus prompt in it may be gone by now. */
   showFinished({ points, log }) {
-    Object.assign(this, { round: this.prompts.length, points, log });
+    const round = this.prompts.length;
+    Object.assign(this, { round, points, log: log.slice(0, round) });
     this.#enter("over");
   }
 
@@ -115,7 +116,7 @@ export class Game {
     else this.#enter("over");
   }
 
-  /** Puts everything away while the screen fades out. */
+  /** Puts everything away, before the screen fades out or the page loads again. */
   leave() {
     this.#enter("leaving");
   }
@@ -161,6 +162,7 @@ export class Game {
     this.log.push({ said: said || name, name, pts, color });
     this.result = { ...outcome, tier: TIERS.indexOf(outcome), said, note: cheer || note };
     this.#listener.onScore();
+    if (this.phase === "leaving") return; // the listener left, because another tab was first
     this.#enter(pts ? "ride" : "land");
   }
 }

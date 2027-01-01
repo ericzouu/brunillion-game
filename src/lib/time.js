@@ -13,14 +13,16 @@ export async function waitForFrame() {
 const CALM_FRAME = 30;
 
 /**
- * Calls `frame` before every repaint, or about 30 times a second while it's calm.
+ * Calls `frame` before every repaint, or about 30 times a second while it's calm. In a hidden tab, it waits until the
+ * player is back.
  * @param {(now: number, elapsed: number) => void} frame gets the time in ms, and the seconds since last time
  * @param {() => boolean} isCalm whether nothing is moving fast
  */
 export function startLoop(frame, isCalm) {
   let last = performance.now();
   const loop = (now) => {
-    const canWait = isCalm() && now - last < CALM_FRAME;
+    const isHidden = document.hidden; // most browsers stop by themselves then, but Firefox only slows down
+    const canWait = isHidden || (isCalm() && now - last < CALM_FRAME);
     if (!canWait) {
       const elapsed = Math.max(0, (now - last) / 1000); // the first frame can be stamped before we started
       last = now;

@@ -9,7 +9,7 @@ import { mock } from "node:test";
  * @param {string} options.time
  * @param {(address: string) => Response} options.answer replies to each request, or throws if there's no connection
  * @param {string} [options.page] the page's address
- * @returns a list that keeps growing: { address, body } for each request
+ * @returns a list that keeps growing: { address, cache, body } for each request
  */
 export function openBrowser({ time, answer, page = "https://www.brunillion.io/" }) {
   mock.timers.reset();
@@ -29,7 +29,8 @@ export function openBrowser({ time, answer, page = "https://www.brunillion.io/" 
       removeItem: (key) => saved.delete(key),
     },
     async fetch(address, options = {}) {
-      requests.push({ address, body: options.body && JSON.parse(options.body) });
+      const { cache, body } = options;
+      requests.push({ address, cache, body: body && JSON.parse(body) });
       return answer(address);
     },
   });

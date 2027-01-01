@@ -31,17 +31,17 @@ let notify = () => {};
 /** The time, even if this computer's clock is badly set. */
 export const now = () => Date.now() + clockError;
 
-const today = () => preview ?? dayNumber(now(), FIRST_DATE);
-const hasToday = () => currentSet?.day === today();
-
 /** The number of the day to play. It's known before its prompts arrive. */
-export const currentDay = () => currentSet?.day ?? today();
+export const today = () => preview ?? dayNumber(now(), FIRST_DATE);
+
+/** Today's prompts are here. */
+export const hasToday = () => currentSet?.day === today();
 
 /** Like "5h 12m". It stays at "0m" while the next prompts are late. */
 export const timeUntilNextSet = () => (hasToday() ? untilMidnight(now()) : "0m");
 
-/** There's nothing to play, even after a few tries. */
-export const hasFailed = () => !currentSet && failures >= A_FEW_TRIES;
+/** Today's prompts still aren't here after a few tries. */
+export const hasFailed = () => !hasToday() && failures >= A_FEW_TRIES;
 
 /** Calls `listener` when prompts arrive, or when they fail to. */
 export function onChange(listener) {
@@ -78,11 +78,17 @@ function inTime(work) {
 }
 
 async function ask() {
-  const response = await (preview === null ? getReply(ADDRESS) : askPreview());
+  const response = await (preview === null ? askServer() : askPreview());
   if (!response.ok) throw new Error(`The prompts didn't load (${response.status})`);
   addSet(await response.json());
   await checkClock(response);
 }
+
+/**
+ * With "no-store", the browser never uses a copy it saved, which could be yesterday's. And a request that hangs
+ * doesn't hold up the next one.
+ */
+const askServer = (query = "") => getReply(ADDRESS + query, { cache: "no-store" });
 
 /** Other days on the live site need a password, which is remembered once it works. */
 async function askPreview() {
@@ -104,14 +110,16 @@ function addSet({ day, perDay, prompts }) {
   currentSet = { day, date, perDay, prompts: prompts.map(preparePrompt) };
 }
 
-/** Compares this computer's clock with the server's. Only if it's off do we ask what time it is. */
+/** Compares this computer's clock with the server's. If it's off, we ask for the exact time. */
 async function checkClock({ headers }) {
   const isRight = isRightTime(Date.now(), headers.get("date"), headers.get("age"));
-  clockError = isRight ? 0 : (await askTime()) - Date.now();
+  if (isRight) clockError = 0;
+  // a right clock can still be two minutes off, and around midnight that can make it another day
+  if (!isRight || !hasToday()) clockError = (await askTime()) - Date.now();
 }
 
 async function askTime() {
-  const response = await fetch(`${ADDRESS}?clock`);
+  const response = await askServer("?clock");
   const { now: time } = await response.json();
   return time;
 }

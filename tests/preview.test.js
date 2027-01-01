@@ -35,3 +35,22 @@ test("a run with the test tools isn't sent", async () => {
   assert.deepEqual(requests, []);
   assert.equal(runs.heldDate(), null);
 });
+
+test("test runs leave the player's own alone", async () => {
+  openBrowser({
+    time: "2026-12-16T12:00:00-05:00",
+    page: "https://www.brunillion.io/?test",
+    answer: () => reply("ok"),
+  });
+  const own = ["brunillion-run", "brunillion-done", "brunillion-held"];
+  for (const key of own) localStorage.setItem(key, "the player's own");
+
+  const progress = await open("services/progress.js");
+  const runs = await open("services/runs.js");
+  progress.savePlace({ day: 0, round: 1, points: 10, log: [{}] });
+  progress.saveFinished({ day: 0, points: 10, log: [{}], name: "" });
+  runs.hold({ date: "2026-12-16", score: 10, answers: [] });
+  runs.release();
+  progress.forgetToday();
+  for (const key of own) assert.equal(localStorage.getItem(key), "the player's own");
+});

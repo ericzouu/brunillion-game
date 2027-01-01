@@ -1,10 +1,12 @@
 // Where the player is, kept in this browser so closing the tab doesn't lose their place.
 // Each browser gets one run a day. Nothing is remembered here, because another tab may have changed it.
+// Test runs are kept apart, so they don't touch the player's own.
 
+import { isTesting } from "../environment.js";
 import { forget, readJson, writeJson } from "../lib/storage.js";
 
-const PLACE_KEY = "brunillion-run"; // { day, round, points, log }
-const FINISHED_KEY = "brunillion-done"; // { day, points, log, name }
+const PLACE_KEY = isTesting ? "brunillion-run-test" : "brunillion-run"; // { day, round, points, log }
+const FINISHED_KEY = isTesting ? "brunillion-done-test" : "brunillion-done"; // { day, points, log, name }
 
 /** The run that was left part way through this day's prompts, or null. */
 export function savedPlace(day) {
@@ -19,11 +21,16 @@ export function finishedRun(day) {
   return run?.day === day && Array.isArray(run.log) ? run : null;
 }
 
-/** Whether a run of this day may be saved. Another tab may be further than the one it's played in. */
-export function canSave(day, today) {
-  if (finishedRun(day)) return false; // only the first run of a day counts
-  const hasBegunToday = savedPlace(today) || finishedRun(today);
-  return day === today || !hasBegunToday; // an old run mustn't take the place of today's
+/** How many of this day's prompts have been scored, in whichever tab. */
+const countScored = (day) => (finishedRun(day) ?? savedPlace(day))?.log.length ?? 0;
+
+/**
+ * Whether a tab has fallen behind another one. It plays this day, and has scored this many of its prompts.
+ * The other one has scored more of them, or has begun today's.
+ */
+export function isBehind(day, scored, today) {
+  const hasBegunToday = day !== today && countScored(today) > 0;
+  return hasBegunToday || countScored(day) > scored;
 }
 
 export const savePlace = (place) => writeJson(PLACE_KEY, place);

@@ -82,7 +82,7 @@ npm run dev
 
 Then open http://localhost:4174. Runs played on localhost don't count, but feedback and suggested prompts still go to the real sheet.
 
-Add `?test` to the address for a menu of test buttons, or `?test&day=3` to play day 3. On the live site, choosing a day needs the preview password.
+Add `?test` to the address for a menu of test buttons, or `?test&day=3` to play day 3. Test runs aren't sent, and they're saved apart from your own run of the day. On the live site, choosing a day needs the preview password.
 
 To run the tests, which also build the site:
 

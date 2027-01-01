@@ -6,7 +6,7 @@ import { tallyFor } from "../core/rarity.js";
 import { shareText } from "../core/scores.js";
 import { playerName, savePlayerName } from "../services/player.js";
 import * as progress from "../services/progress.js";
-import { currentSet, hasFailed, timeUntilNextSet } from "../services/prompts.js";
+import { currentSet, hasFailed, hasToday, timeUntilNextSet } from "../services/prompts.js";
 import * as runs from "../services/runs.js";
 import * as stats from "../services/stats.js";
 import * as sounds from "../sound/sounds.js";
@@ -28,6 +28,7 @@ export class ResultsPresenter {
     resultsPage.init({
       shareText: () => this.#shareText(),
       onPlayAgain: () => {
+        if (!hasToday()) return this.update(); // the computer may have slept since the button came up
         this.#sendWithoutName();
         onPlayAgain();
       },
@@ -89,8 +90,8 @@ export class ResultsPresenter {
   /** Counts down to the next prompts, and then offers them. The name form goes once the run has been sent. */
   update() {
     if (!this.#isWaitingForName()) nameForm.hide();
-    if (currentSet === this.#game.set) resultsPage.showWait(timeUntilNextSet());
-    else resultsPage.offerNewPrompts();
+    if (hasToday() && currentSet !== this.#game.set) resultsPage.offerNewPrompts();
+    else resultsPage.showWait(timeUntilNextSet());
   }
 
   /** What everyone did today. This player's run is in it as soon as it's finished. */

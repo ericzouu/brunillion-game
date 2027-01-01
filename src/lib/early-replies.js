@@ -3,9 +3,9 @@
 
 const replies = globalThis.earlyReplies ?? {};
 
-/** The reply from this address. The first time, it's the one that's on its way already. */
-export function getReply(address) {
-  const reply = replies[address] ?? fetch(address);
+/** The reply from this address. The first time, it's the one that's on its way already. `options` are for fetch. */
+export function getReply(address, options) {
+  const reply = replies[address] ?? fetch(address, options);
   delete replies[address];
   return reply;
 }

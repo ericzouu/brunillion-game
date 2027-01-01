@@ -27,9 +27,12 @@ test("what the page's head asks for is used, and isn't asked for twice", async (
   stats.follow(prompts.currentSet);
   await stats.refresh();
   assert.ok(stats.counts);
-  const asked = () => requests.splice(0).map(({ address }) => address);
-  assert.deepEqual(asked(), ["/api/today", "/api/stats"]);
+  const asked = () => requests.splice(0).map(({ address, cache }) => ({ address, cache }));
+  assert.deepEqual(asked(), [
+    { address: "/api/today", cache: "no-store" }, // a copy that the browser saved could be yesterday's
+    { address: "/api/stats", cache: undefined }, // with "no-store", Vercel might ask the sheet first
+  ]);
 
   await stats.refresh(); // newer numbers need a new request
-  assert.deepEqual(asked(), ["/api/stats"]);
+  assert.deepEqual(asked(), [{ address: "/api/stats", cache: undefined }]);
 });
