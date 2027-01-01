@@ -45,6 +45,7 @@ The game is plain HTML, CSS and JavaScript modules, with no framework. For the l
 | `src/sound`    | The sounds, made with the Web Audio API                                     |
 | `src/art`      | Pixel art that both the scene and the page use                              |
 | `src/lib`      | Small helpers                                                               |
+| `src/rumble`   | Ratty Rumble, which is a page of its own. See below                         |
 | `styles`       | One stylesheet for each part of the page, plus the shared ones              |
 | `fonts`        | The game's font, VT323, and its license                                     |
 | `tests`        | Tests for the rules, services, sound, frame loop, build and sheet's script  |
@@ -74,7 +75,7 @@ main > app > ui, scene, sound, services > core, art > lib
 
 ## Run it locally
 
-You need Node 22 or later, and `brunillion-bank` in the same folder as this repo.
+You need Node 22 or later, and `brunillion-bank` in the same folder as this repo. Run `npm install` in `brunillion-bank` once.
 
 ```bash
 npm run dev
@@ -109,9 +110,37 @@ Browsers keep the files in `fonts` for a year, and the icons for a month. If you
 
 - **"Couldn't load. Try again":** `brunillion-bank` doesn't answer. Look at its newest deployment on Vercel, and at its log.
 - **No leaderboard:** the Google Sheet doesn't answer. The log of `brunillion-bank` says why, but Vercel only keeps the last hour.
+- **Ratty Rumble can't be reached:** its server is in `brunillion-bank` too, and its tables are in a database at Upstash. The log of `brunillion-bank` says what's wrong.
 - **A page with `DEPLOYMENT_PAUSED`:** Vercel paused the site, most likely because of a limit of the free plan. The Usage page says which one. It doesn't start again by itself: open both projects there and choose Resume Project.
 - **Something you pushed made it worse:** run `git revert --no-edit HEAD` and push. If that was a merge, add `-m 1`. Vercel's Instant Rollback is faster, but after it nothing you push goes live until you undo it.
 
 ## Ratty Rumble
 
-This multiplayer mode is planned for next semester. It lives on the `ratty-rumble` branch, which should stay out of `main` until launch. The README there says how to launch it.
+The multiplayer mode, at `/rumble`. Up to ten players are donuts on a table with a giant rat in the middle. On your turn, you name an answer before his mouth is wide open. Two bites and you're out, and the last donut wins.
+
+The server is in `brunillion-bank`. It knows the rules, the questions and the answers, and it keeps the time. The page sends it what the player does over a WebSocket, and gets a new description of the table after every change. Vercel ends a connection after five minutes, so the page moves to a new one before that. `src/rumble/connection.js` takes care of it.
+
+`rumble.html` has the markup, `src/rumble/main.js` is the first script that runs, and the styles are in `styles/rumble`. Ratty Rumble uses some of the daily game's files, like the small helpers, the shared styles and `src/sound/synth.js`, which makes the sounds. The daily game uses nothing of Ratty Rumble, and a test makes sure of that.
+
+| To change                                    | Look in                                                 |
+| -------------------------------------------- | ------------------------------------------------------- |
+| The kinds of donuts, or the server's address | `src/rumble/config.js`                                  |
+| What the page says                           | `src/rumble/wording.js`, `src/rumble/ui`, `rumble.html` |
+| The sounds                                   | `src/rumble/sounds.js`                                  |
+| Where the table and the answers go           | `src/rumble/layout.js`                                  |
+| The rules and the questions                  | `rumble` in `brunillion-bank`                           |
+
+`npm run dev` also serves http://localhost:4174/rumble, and every tab you open there is another player.
+
+### Launching it
+
+Until the launch, Ratty Rumble is only on the `ratty-rumble` branch of both repos. The README of `brunillion-bank` on that branch has all the steps. The server goes first, and then you try it out on a preview of this page. If everything works there, the last step is here:
+
+```bash
+git checkout main
+git pull
+git merge origin/ratty-rumble
+git push
+```
+
+If the page is ever there without its server, it says that it can't reach the tables, and tries again by itself. After the launch, this section can go.

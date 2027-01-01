@@ -5,7 +5,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/today", "destination": "https://brunillion-bank.vercel.app/api/today" },
-    { "source": "/api/stats", "destination": "https://brunillion-bank.vercel.app/api/stats" }
+    { "source": "/api/stats", "destination": "https://brunillion-bank.vercel.app/api/stats" },
+    { "source": "/api/tables", "destination": "https://brunillion-bank.vercel.app/api/rumble" },
+    { "source": "/rumble", "destination": "/rumble.html" }
   ],
   "headers": [
     {

@@ -1,0 +1,308 @@
+/* The menu: your name and donut, the ways to get to a table, and the public tables. */
+
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  padding: 62px 16px 32px;
+  overflow: auto;
+  background: rgba(24, 10, 6, 0.42);
+}
+
+#menu > * {
+  width: min(520px, 100%);
+  margin-inline: auto;
+}
+
+#menu h1 {
+  margin: 0;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: clamp(56px, 13vw, 92px);
+  font-weight: 400;
+  line-height: 0.8;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 1px var(--cream);
+  text-shadow:
+    0 4px 0 var(--red),
+    0 7px 0 var(--red-dark),
+    0 0 22px var(--ink);
+}
+
+#mascot {
+  display: block;
+  width: 78px;
+  margin: 14px auto -2px;
+  image-rendering: pixelated;
+}
+
+#menu-heading p {
+  margin: 20px 0 16px;
+  text-align: center;
+  font-size: 23px;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 0 var(--ink),
+    0 0 8px var(--ink),
+    0 0 8px var(--ink);
+}
+
+/* ---- the cards ---- */
+
+.card {
+  padding: 18px 20px 20px;
+}
+
+.card + .card,
+#tables-card {
+  margin-top: 14px;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--mint);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.card input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 8px 0 14px;
+  padding: 5px 13px;
+  background: var(--pine-dark);
+  box-shadow: inset 0 0 0 2px var(--moss);
+  font-size: 25px;
+}
+
+.card input:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.card input::placeholder {
+  color: var(--moss);
+}
+
+#rules-button {
+  padding: 4px 0;
+  background: none;
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#rules-button:hover {
+  color: var(--gold);
+}
+
+#flavor {
+  color: var(--cream);
+}
+
+#donut-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
+}
+
+#donut-picker button {
+  padding: 6px 0;
+  background: var(--pine-dark);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+#donut-picker button:hover {
+  box-shadow: inset 0 0 0 2px var(--moss);
+}
+
+#donut-picker [aria-checked="true"] {
+  background: #1d4a43;
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+#donut-picker canvas {
+  display: block;
+  width: min(50px, 100%);
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
+
+#code-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+#code-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+}
+
+#code-input::placeholder {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+#menu-note {
+  margin: 12px 0 0;
+  color: var(--peach);
+  text-align: center;
+  font-size: 21px;
+}
+
+#menu-note:empty {
+  margin: 0;
+}
+
+/* ---- the public tables ---- */
+
+#public-tables {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#public-tables li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  line-height: 1.05;
+}
+
+#public-tables li + li {
+  border-top: 1px solid var(--line);
+}
+
+#public-tables .none {
+  display: block;
+  color: var(--mint);
+  font-size: 20px;
+}
+
+#public-tables strong {
+  color: var(--gold);
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+#public-tables span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 21px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#public-tables small {
+  display: block;
+  color: var(--mint);
+  font-size: 18px;
+}
+
+#public-tables button {
+  padding: 6px 13px 7px;
+  background: var(--pine);
+  box-shadow: inset 0 0 0 2px var(--moss);
+  font-size: 20px;
+}
+
+#public-tables button:hover:enabled {
+  color: var(--gold);
+}
+
+/* ---- the rules ---- */
+
+#rules {
+  width: min(470px, calc(100% - 32px));
+  padding: 22px 26px 26px;
+  border: 0;
+  color: var(--cream);
+}
+
+#rules::backdrop {
+  background: rgba(24, 10, 6, 0.7);
+}
+
+#rules h2 {
+  margin: 0;
+  outline: 0;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+#rules ol {
+  margin: 12px 0 20px;
+  padding-left: 26px;
+  font-size: 22px;
+}
+
+#rules li {
+  padding: 4px 0;
+}
+
+/* ---- wide windows: you on the left, the table in the middle, and the public tables on the right ---- */
+
+/* layout.js puts the table there in windows of the same size */
+@media (min-width: 1060px) and (min-height: 600px) {
+  #menu {
+    display: grid;
+    grid-template-columns: 340px 1fr 320px;
+    grid-template-rows: 1fr;
+    gap: 0 20px;
+    padding: 66px 28px 24px;
+    background: none;
+  }
+
+  #menu > * {
+    width: auto;
+    margin: 0;
+  }
+
+  #menu-heading {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-top: -30px;
+  }
+
+  #menu h1 {
+    font-size: min(80px, 6.1vw);
+  }
+
+  #mascot {
+    display: none;
+  }
+
+  #menu-heading p {
+    margin-top: 18px;
+  }
+
+  #menu-choices {
+    grid-area: 1 / 1;
+  }
+
+  #menu .button-grid .green-button {
+    padding-inline: 4px;
+    font-size: 21px;
+    letter-spacing: 0;
+  }
+
+  #tables-card {
+    grid-area: 1 / 3;
+    align-self: start;
+    max-height: calc(100vh - 100px);
+    overflow: auto;
+  }
+}

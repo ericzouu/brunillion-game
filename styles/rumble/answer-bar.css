@@ -1,0 +1,163 @@
+/* The box for your answer along the bottom, and the two lines above it. The notice about a lost connection covers
+   those lines during a game. */
+
+#answer-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 6;
+  width: min(720px, calc(100% - 28px));
+  transform: translateX(-50%);
+}
+
+/* darkens the picture behind it, from edge to edge */
+#answer-bar::before {
+  content: "";
+  position: absolute;
+  inset: 20px -50vw -60px;
+  z-index: -1;
+  background: linear-gradient(transparent, rgba(20, 8, 4, 0.86) 34px);
+  pointer-events: none;
+}
+
+#answer-message,
+#turn-line {
+  margin: 0;
+  text-align: center;
+  font-size: 21px;
+  line-height: 1.1;
+  text-shadow:
+    0 1px 0 var(--ink),
+    0 0 6px var(--ink),
+    0 0 6px var(--ink);
+}
+
+#turn-line {
+  min-height: 23px;
+  margin: 3px 0 11px;
+  color: var(--mint);
+  font-size: 23px;
+  letter-spacing: 0.06em;
+}
+
+#turn-line b {
+  color: var(--gold);
+  font-weight: 400;
+}
+
+#answer-form {
+  display: flex;
+  gap: 11px;
+}
+
+/* the answer isn't right */
+#answer-form.wrong {
+  animation: shake 0.3s;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+#answer-input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 6px 17px;
+  background: rgba(5, 22, 20, 0.97);
+  box-shadow:
+    inset 0 0 0 2px var(--brass-light),
+    0 0 0 3px var(--night);
+  caret-color: var(--coral);
+  font-size: 29px;
+}
+
+#answer-input:focus {
+  outline: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    0 0 0 3px var(--night),
+    0 0 20px rgba(244, 181, 40, 0.5);
+}
+
+#answer-input::placeholder {
+  color: var(--moss);
+}
+
+#answer-input:disabled {
+  box-shadow:
+    inset 0 0 0 2px var(--line),
+    0 0 0 3px var(--night);
+}
+
+#answer-button {
+  min-width: 118px;
+}
+
+#notice {
+  position: absolute;
+  left: 50%;
+  top: 60px;
+  z-index: 7;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 7px 12px 8px;
+  color: var(--peach);
+  text-align: center;
+  font-size: 21px;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+/* between the two buttons */
+.low #notice {
+  top: 12px;
+}
+
+[data-screen="play"] #notice {
+  top: auto;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 68px);
+}
+
+/* only for screen readers */
+#announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 520px) {
+  #answer-input {
+    padding-inline: 13px;
+    font-size: 26px;
+  }
+
+  #answer-button {
+    min-width: 92px;
+  }
+}
+
+.low #answer-message:not(:empty) {
+  margin-bottom: 7px;
+  font-size: 19px;
+}
+
+.low #turn-line {
+  display: none;
+}
+
+.low #answer-input {
+  height: 52px;
+}

@@ -1,0 +1,119 @@
+/* A box beside each donut with what that player typed or said, and the words that float up. */
+
+.answer {
+  position: absolute;
+  z-index: 4;
+  max-width: min(260px, 44vw, var(--widest, 260px));
+  padding: 5px 10px 6px;
+  overflow: hidden;
+  background: #0b2623;
+  box-shadow: 0 0 0 2px var(--night);
+  color: var(--color);
+  font-size: 20px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* somebody has said something since */
+.answer.old {
+  z-index: 3;
+  color: color-mix(in srgb, var(--color) 62%, #0a2421);
+}
+
+.answer.typed,
+.answer.wrong {
+  z-index: 5;
+  padding: 8px 14px 9px;
+  background: rgba(10, 36, 33, 0.96);
+  color: var(--cream);
+  font-size: 25px;
+}
+
+/* it lands with a little jump. A right one doesn't, because words float up above it */
+.answer.wrong {
+  color: #ff9d5c;
+  text-decoration: line-through;
+  animation: land 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+
+/* the line where the next letter goes */
+.answer.typed::after {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 23px;
+  margin: -3px 0 -4px 3px;
+  background: var(--gold);
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+.floating-words {
+  position: absolute;
+  z-index: 5;
+  color: var(--color);
+  text-align: center;
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 var(--ink),
+    0 0 5px var(--ink),
+    0 0 5px var(--ink),
+    0 0 12px var(--ink);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: float 1.7s ease-out forwards;
+}
+
+.floating-words small {
+  display: block;
+  color: var(--cream);
+  font-size: 19px;
+}
+
+@keyframes float {
+  0% {
+    margin-top: 14px;
+    opacity: 0;
+  }
+  12% {
+    margin-top: 0;
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    margin-top: -34px;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .answer {
+    padding: 4px 8px 5px;
+    font-size: 17px;
+  }
+
+  .answer.typed,
+  .answer.wrong {
+    padding: 7px 11px 8px;
+    font-size: 22px;
+  }
+}

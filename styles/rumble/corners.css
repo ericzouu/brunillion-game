@@ -1,0 +1,63 @@
+/* The top corners: two buttons, and during a game the table's code and how many donuts are left. */
+
+.corner {
+  position: absolute;
+  top: 14px;
+  z-index: 7;
+  padding: 7px 12px 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+button.corner:hover {
+  color: var(--gold);
+}
+
+#leave-button,
+#table-tag {
+  left: 14px;
+}
+
+#sound-button,
+#donuts-tag {
+  right: 14px;
+}
+
+.tag {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 104px;
+  padding: 11px 16px 10px;
+}
+
+.tag .label {
+  font-size: 15px;
+}
+
+.tag b {
+  color: var(--gold);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+}
+
+#donuts-tag {
+  text-align: right;
+}
+
+/* Where there's room, the tags take the corners during a game, and the buttons move over. */
+@media (min-width: 521px) {
+  #game:not(.low) .tag {
+    display: flex;
+  }
+
+  #game:not(.low)[data-screen="play"] #leave-button {
+    left: 134px;
+  }
+
+  #game:not(.low)[data-screen="play"] #sound-button {
+    right: 134px;
+  }
+}

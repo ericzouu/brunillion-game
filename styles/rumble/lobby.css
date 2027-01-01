@@ -1,0 +1,39 @@
+/* The box at a table whose game hasn't started. */
+
+#lobby {
+  bottom: 18px;
+  transform: translateX(-50%);
+}
+
+#lobby-code {
+  display: block;
+  color: var(--gold);
+  font-size: 58px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em; /* evens out the space after the last letter */
+}
+
+#lobby-note {
+  margin: 6px 0 12px;
+  font-size: 21px;
+}
+
+@media (max-width: 520px) {
+  #lobby-code {
+    font-size: 46px;
+  }
+}
+
+/* It's beside the table if there's no room under it. layout.js moves the table in windows of the same size. */
+@media (min-width: 640px) {
+  .low #lobby {
+    left: auto;
+    right: 14px;
+    top: 50%;
+    bottom: auto;
+    width: min(340px, 44%);
+    transform: translateY(-50%);
+  }
+}

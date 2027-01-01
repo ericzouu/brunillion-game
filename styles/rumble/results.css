@@ -1,0 +1,55 @@
+/* Who won, and how everyone did. */
+
+#results {
+  display: flex;
+  flex-direction: column;
+  top: 50%;
+  max-height: calc(100% - 20px);
+  outline: 0;
+  transform: translate(-50%, -50%);
+}
+
+#winner {
+  margin: 6px 0 4px;
+  color: var(--gold);
+  font-size: min(42px, 12vw); /* the longest name fits on the smallest phone */
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* only the list scrolls, so that the buttons are always in view */
+#ranking {
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  text-align: left;
+}
+
+#ranking li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 22px;
+}
+
+#ranking b {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#ranking i {
+  color: var(--mint);
+  font-style: normal;
+}
+
+#ranking i:last-child {
+  flex: 1;
+  text-align: right;
+}
